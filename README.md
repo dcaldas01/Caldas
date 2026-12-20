@@ -1,32 +1,41 @@
-# Caldas
+# Caldas 0.9.0 · Windows x64 Preview
 
-Windows x64 launcher and experimental graphics runtime for GTA VI. Caldas combines a bilingual desktop interface with changes to texture allocation, shader caching and draw preparation. It is an independent fork of [VODKA 0.7.1](https://github.com/skuza-oss/vodka/releases/tag/v0.7.1) by skuza and contributors.
+**[Download Caldas 0.9.0 for Windows x64](https://github.com/dcaldas01/Caldas/releases/download/v0.9.0/Caldas-0.9.0-win64.zip)** · [Setup / Instalação](https://github.com/dcaldas01/Caldas/blob/v0.9.0/caldas-launcher/README.md) · [Source / Código](https://github.com/dcaldas01/Caldas/tree/v0.9.0)
 
-**[Download the Windows build](https://github.com/Dio666DaDeepWeb/Caldas/releases/tag/v0.7.1-r1)** · [English and Portuguese guide](caldas-launcher/README.md) · [Test results and build instructions](CALDAS.md)
+## English
 
-## Play
+**Performance** — We saw about **4% higher FPS** in a local playtest. This is a result from one PC. The comparison build and test conditions weren’t recorded in the report, and results may vary.
 
-1. Install the .NET 8 Desktop Runtime for Windows x64. Keep your VODKA 0.7.1 runtime libraries available. This build targets x86-64-v3 CPUs and requires compatible Direct3D 12 hardware.
-2. Extract **Caldas-0.7.1-win64.zip** to a new folder. Close other launchers and start **Caldas.exe**. Keep the adjacent runtime folder intact.
-3. Check **Settings → Installation**. Select your game and library folders if needed. Click **Verify** to check module loading, then **Play**. Optional shader preparation is under **Settings**. Expect a one-time shader rebuild on upgrade.
-4. Use **Settings → Language → Português** to switch languages. New profiles start in English.
+- Change resolution, upscaling, quality and the FPS limit directly from Play. Quick settings and Graphics stay in sync.
+- We optimized the launcher’s shader progress display. The counter and bar update in place as each batch advances. When the home screen minimizes for play, it releases the cover image.
+- F9 highlights rendered FPS and shows the output rate with frame generation separately. Switch between English and Portuguese from the top bar.
+- The first launch copies available saves and supported settings into a separate 0.9 profile. Mods start disabled.
 
-The cover and tile load from the game folder on your own PC. You supply your own game files. No game files, artwork from the game, saves, native mods or proprietary runtime libraries are bundled.
+Extract the whole ZIP. Close the game before first launch, run **Caldas.exe** and select **Verify**. The new cache starts empty. For the first session, use **System → Full** and **Prepare shaders**. This can take several minutes.
 
-## Jogar
+## Português
 
-Extrai o ZIP para uma pasta nova. Fecha o lançador anterior, abre **Caldas.exe** e escolhe **Settings → Language → Português**. Confirma as pastas em **Definições → Instalação**. Precisas do .NET 8 Desktop Runtime x64, das bibliotecas locais do VODKA 0.7.1 e dos teus ficheiros do jogo.
+**Desempenho** — Observámos cerca de **4% mais FPS** num teste local em jogo. O resultado é de um único PC. A versão de comparação e as condições do teste não foram indicadas. O ganho pode variar.
 
-Na primeira utilização, o Caldas procura o perfil do VODKA neste PC e copia o progresso. Para importar uma cópia trazida de outro computador, abre **Saves → Outra pasta → Escolher**. Confirma as datas antes de importar. Fica uma cópia de segurança do progresso anterior. Não há sincronização pela Internet.
+- Ajusta a resolução, a ampliação, a qualidade e o limite de FPS no separador Jogar. Os ajustes rápidos ficam sincronizados com a página Gráficos.
+- Otimizámos o indicador de preparação dos shaders. A barra e a contagem atualizam-se sem reconstruir o rodapé. Ao minimizar o ecrã inicial para jogar, o launcher liberta a imagem da capa.
+- O F9 destaca os FPS renderizados e mostra em separado a taxa com geração de fotogramas. Podes alternar entre português e inglês na barra superior.
+- No primeiro arranque, os saves disponíveis e as definições compatíveis são copiados para um perfil separado da série 0.9. Os mods começam desativados.
 
-## Changes and measurements
+Extrai o ZIP completo. Fecha o jogo antes do primeiro arranque, abre **Caldas.exe** e seleciona **Verificar**. A nova cache começa vazia. Antes da primeira sessão, escolhe **Sistema → Completo** e **Preparar shaders**. Pode demorar alguns minutos.
 
-- Reuse compatible texture heap gaps and cache recent allocation metadata per thread.
-- Hash shader inputs in segments and reserve space for translated bytecode. Merge changed buffer ranges in place.
-- Manage graphics, optional shader preparation, disabled-by-default native mods and save backups. The launcher uses a separate local profile and reports missing dependencies.
+![Caldas 0.9.0](https://raw.githubusercontent.com/dcaldas01/Caldas/v0.9.0/docs/caldas-090/launcher.png)
 
-On one RTX 5060, a synthetic eight-seed workload averaged 250.88 MiB of reserved texture blocks with the allocator changes and 256.09 MiB without them. The peak was 320 MiB in both cases. This measures a small part of the runtime. In-game FPS, total VRAM and image parity remain unverified. See [the test methodology](CALDAS.md) before comparing results.
+*Preview with simulated progress / Pré-visualização com progresso simulado.*
 
-## Source and credits
+Windows x64 · x86-64-v3 · .NET 8 Desktop Runtime x64 · GPL-3.0-or-later
 
-Based on [skuza-oss/vodka at 0585b40](https://github.com/skuza-oss/vodka/tree/0585b4086b34ce767e0e2e16274ddab240ceba9a). See the [upstream README](UPSTREAM.md), [changelog](CHANGELOG.md), [license](LICENSE) and third-party notices. Caldas changes are dated 14 December 2026. This is an unofficial community project. The upstream launcher sources are included for reference. Build the Caldas desktop release with `python -I scripts/build-caldas.py` after installing the [build prerequisites](CALDAS.md).
+## F9
+
+![Caldas F9 with simulated counters](docs/caldas-090/f9.png)
+
+Simulated counters for layout testing. / Contadores simulados para testar a interface.
+
+## Credits and source
+
+Caldas uses [VODKA 0.8.1](https://github.com/skuza-oss/vodka/tree/v0.8.1) by skuza and contributors. See the [upstream documentation](UPSTREAM.md), [license](LICENSE) and [build instructions](caldas-launcher/README.md). Game files and third-party runtime libraries are supplied by the player.

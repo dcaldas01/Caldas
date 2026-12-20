@@ -1,35 +1,37 @@
-# Caldas 0.7.1 R1 · Windows x64
+# Caldas 0.9.0 · Windows x64
+
+Based on VODKA 0.8.1. Local test build.
 
 ## English
 
-Extract the full Windows ZIP to a new folder. Keep **Caldas.exe** beside **runtime**. Close the game and any earlier launcher first. The desktop app needs the .NET 8 Desktop Runtime x64, your VODKA 0.7.1 runtime libraries and your own game files. The target CPU is x86-64-v3. The cover and tile are loaded from your local installation.
+Extract the entire Windows ZIP and open **Caldas.exe** beside **runtime**. This build requires a CPU with x86-64-v3 support, .NET 8 Desktop Runtime x64, your own game files and the runtime libraries used by VODKA 0.8.1. The cover comes from your installation.
 
-- **Settings → Installation** detects the game folder and runtime libraries. Select them manually if needed. **Verify** checks the modules without starting gameplay.
-- **Settings → Language** starts in English and remembers your selection. This changes the launcher language only.
-- **Settings → Prepare shaders** can warm the cache before playing. Fast translates shaders, Balanced also uses draw history and Full requests every available pipeline. The first run may take longer after this upgrade.
-- **Graphics** applies changes on the next launch. Default clears a picture override. Press F9 during play for the performance overlay.
-- **Mods** imports native DLL and ASI plugins disabled. Enable an individual plugin and the master switch to use it. Only enable trusted files. They run with your Windows account permissions.
-- **Saves** copies the detected profile on first use. Later imports show both dates and preserve a backup. Choose **Another folder → Browse** for a copy from another PC. Select the folder named **data**, **7952987A** or **saves**. New progress stays local. A computer without a local copy cannot retrieve saves remotely.
-- **Ctrl + 1–5** switches pages. **Esc** returns home and **F5** refreshes the page.
+- Close the game before first launch. Caldas creates its own 0.9 profile, reads the configured VODKA folders, copies available saves, storage and picture settings, and imports supported launch options. Earlier Caldas profiles stay separate. There is no automatic two-way sync.
+- From **System**, check the game and library folders. **Verify** checks the modules without starting the game. Select **Full** under shader preparation and click **Prepare shaders**. The first run uses a separate, empty cache. A 100% counter can still be followed by final checks.
+- **Saves** lets you import progress from another PC. Select a data folder, title folder or saves folder. Caldas keeps a backup before replacing progress. New mods are disabled until you enable them.
+- Use the language button or **System → Language**. F9 switches between the compact, detailed and hidden displays. The primary number is rendered FPS. Output FPS includes frame generation. Some detailed diagnostics and F10 labels are in English.
+- Ctrl+1 through Ctrl+6 open the tabs. F5 refreshes the current page. Esc returns to Play.
 
 ## Português
 
-Extrai o ZIP completo para uma pasta nova. Mantém **Caldas.exe** ao lado de **runtime**. Fecha o jogo e o lançador anterior. Precisas do .NET 8 Desktop Runtime x64, das bibliotecas do VODKA 0.7.1, de um processador compatível com x86-64-v3 e dos teus ficheiros do jogo. A capa e o ícone são lidos da instalação local.
+Baseado no VODKA 0.8.1. Versão local para testes.
 
-- Muda o idioma em **Settings → Language → Português**. Volta a inglês em **Definições → Idioma → English**. O idioma do jogo é independente.
-- Em **Definições → Instalação**, confirma as pastas e escolhe **Verificar**. Para preparar a cache antes de jogar, escolhe **Preparar shaders**. O modo equilibrado usa o histórico de desenho. O modo completo pode demorar mais.
-- **Gráficos** guarda as opções para o próximo arranque. F9 muda a vista do painel de desempenho.
-- **Mods** importa os plugins desativados. Ativa apenas ficheiros de confiança, tanto no interruptor individual como no geral.
-- Em **Saves**, a primeira utilização copia o perfil detetado. Nas importações seguintes, confere as datas. Fica uma cópia de segurança do progresso anterior. Para uma cópia de outro PC, abre **Outra pasta → Escolher** e seleciona **data**, **7952987A** ou **saves**. Não há sincronização pela Internet.
+Extrai o ZIP completo e abre **Caldas.exe** junto à pasta **runtime**. Precisas de um processador compatível com x86-64-v3, .NET 8 Desktop Runtime x64, dos teus ficheiros do jogo e das bibliotecas usadas pelo VODKA 0.8.1. A capa vem da tua instalação.
 
-## Storage / Dados
+- Fecha o jogo antes do primeiro arranque. O Caldas cria um perfil próprio para a série 0.9. Copia os saves disponíveis, os dados de armazenamento e as definições gráficas do VODKA. Importa também as opções de arranque compatíveis. Os perfis antigos ficam separados e não há sincronização automática.
+- Em **Sistema**, confirma as pastas do jogo e das bibliotecas. **Verificar** testa os módulos sem iniciar o jogo. Seleciona o modo **Completo** e usa **Preparar shaders**. A primeira preparação pode demorar porque a cache começa vazia. Depois dos 100% ainda podem decorrer verificações finais.
+- Em **Saves**, podes importar o progresso de outro PC. Escolhe a pasta de dados, a do título ou a dos saves. O Caldas guarda uma cópia antes da substituição. Os novos mods começam desativados.
+- Muda de idioma no botão **EN** ou em **System → Language**. O F9 alterna entre compacto, completo e desligado. O número principal indica os FPS renderizados. Os FPS com FG incluem os fotogramas gerados. Alguns diagnósticos e opções do F10 permanecem em inglês.
+- Ctrl+1 a Ctrl+6 abrem os separadores. F5 atualiza a página e Esc volta a Jogar.
 
-`%LOCALAPPDATA%\CaldasLauncher` holds the profile, backups, logs and plugins. The shared test cache is at `%LOCALAPPDATA%\CaldasTextureLab1\cache`. Backups do not expire. Keep these folders private. Do not run game or test sessions simultaneously.
+## Building from source
 
-As cópias de segurança não expiram. Controla o espaço livre e mantém as pastas pessoais privadas. Fecha o jogo antes de importar ou repor saves.
+Use the Windows prerequisites in the upstream build guide, Python 3.10+ and the .NET 8 SDK. From a clean source checkout outside your user profile, run the command below. The package script checks the SHA-256 of the original [0.8.1 Windows archive](https://github.com/skuza-oss/vodka/releases/download/v0.8.1/vodka-win64.zip) and takes only shader replacements and notices from it. Keep outputs outside the source checkout.
 
-## Build and tests
+```powershell
+python scripts/build-caldas.py --reference ../vodka-win64.zip --out ../Caldas-0.9.0
+```
 
-Use the .NET 8 SDK and `dotnet publish Caldas.csproj -c Release -o bin/desktop` in the launcher directory. For the complete package see CALDAS.md. Run `Caldas.exe --selftest` in a disposable, writable test folder with the adjacent runtime. The test copies local saves, renders both languages, checks settings, plugins, restore and import, and performs a module preflight. Keep its output private.
+Run `Caldas.exe --selftest` from a separate extracted test copy to check the UI and profile handling with fixtures. The test writes a check folder beside the launcher. Keep local test output out of distribution archives.
 
-Caldas desktop interface, 14 December 2026. GPL-3.0-or-later. Based on [VODKA 0.7.1](https://github.com/skuza-oss/vodka/releases/tag/v0.7.1). See LICENSE and the upstream credits.
+The source changes are limited to the launcher, HUD and packaging tools. See LICENSE and the included third-party notices.
