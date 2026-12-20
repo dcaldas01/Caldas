@@ -54,10 +54,21 @@ internal sealed partial class Launcher {
     void Check(string dir) {
         static void Assert(bool ok,string key){if(!ok)throw new InvalidOperationException(key);}
         Assert(!p.PT,"English default");
+        Go(5);Capture(dir,"en-logs");
         for(int n=0;n<5;n++){Go(n);Capture(dir,"en-"+n);}
         Walk<ComboBox>(page).First().SelectedIndex=1;
         Assert(p.PT&&new Profile(dir).PT,"Portuguese persistence");
+        Go(5);Capture(dir,"pt-logs");
         for(int n=0;n<5;n++){Go(n);Capture(dir,"pt-"+n);}
+        Go(0);working=true;Footer("A preparar shaders",true);
+        shaderProgress!("64/129");
+        Capture(dir,"pt-progress",910,645);
+        Assert(Walk<TextBlock>(status).Any(x=>x.Text.EndsWith("49%")),"shader counter");
+        shaderProgress("0/0");
+        Assert(Walk<TextBlock>(status).Any(x=>x.Text.EndsWith("49%")),"ignore invalid count");
+        shaderProgress("129/129");
+        Assert(Walk<TextBlock>(status).Any(x=>x.Text.EndsWith("100%")),"shader completion");
+        working=false;
         Go(1);Capture(dir,"pt-gfx",910,645);
         ((ScrollViewer)page.Content).ScrollToVerticalOffset(595);Capture(dir,"pt-warp",910,645);
         ((ScrollViewer)page.Content).ScrollToBottom();Capture(dir,"pt-performance",910,645);
@@ -87,7 +98,20 @@ internal sealed partial class Launcher {
         Go(4);Capture(dir,"pt-night-settings");
         Walk<ComboBox>(page).First().SelectedIndex=0;
         Assert(!p.PT&& !new Profile(dir).PT,"English persistence");
+        ComboBox Pick(string label)=>Walk<ComboBox>(page).Single(x=>AutomationProperties.GetName(x)==label);
+        Go(0);Capture(dir,"en-home",910,645);
+        Pick("FPS limit").SelectedIndex=5;
         Go(1);Capture(dir,"small-graphics",910,645);
+        Assert(Pick("Frame rate limit").SelectedIndex==5&&p.Pic("frame_rate")=="120","quick settings to graphics");
+        Pick("Frame rate limit").SelectedIndex=0;
+        Pick("DLSS preset").SelectedIndex=1;
+        Assert(p.Command(true).Environment["LARP_DLSS_PRESET"]=="M","DLSS model");
+        Pick("DLSS preset").SelectedIndex=0;
+        Go(4);Capture(dir,"en-system");Pick("Language").SelectedIndex=1;
+        Go(0);Capture(dir,"pt-quick");
+        Assert(Pick("Limite de FPS").SelectedIndex==0&&p.Pic("frame_rate")=="default","graphics to quick settings");
+        Go(4);Capture(dir,"pt-system");Walk<ComboBox>(page).First().SelectedIndex=0;
+        Go(1);Capture(dir,"en-graphics");
         var original=File.ReadAllText(p.Ini);
         var fps=Walk<ComboBox>(page).First(x=>AutomationProperties.GetName(x)=="Frame rate limit");
         fps.SelectedIndex=4;Assert(p.Pic("frame_rate")=="60","fps 60");
@@ -128,14 +152,9 @@ internal sealed partial class Launcher {
         p.ToggleMod(p.Plugins().Single());Assert(!p.On("mods"),"master");
         Go(0);Capture(dir,"small",910,645);
         var launch=p.Command(false);
-        Assert(launch.Environment["CALDAS_BATCH_STATE"]=="0","direct translation by default");
-        Assert(Path.GetFileName(Path.GetDirectoryName(launch.FileName))=="0.8.1","isolated engine path");
-        p.Set("caldasBatch","1");
-        var batched=new Profile(dir).Command(false).Environment;
-        Assert(batched["CALDAS_BATCH_STATE"]=="1" && launch.Environment
-            .Where(k=>k.Key.StartsWith("LARP_")).All(k=>batched[k.Key]==k.Value)
-            && File.ReadAllText(p.Ini)==original,"batching switch preserves graphics");
-        p.Set("caldasBatch","0");
+        Assert(Path.GetFileName(Path.GetDirectoryName(launch.FileName))=="0.9.0","isolated engine path");
+        Assert(launch.Environment["LARP_OVERLAY_THEME"]=="caldas" && p.Cache==Path.Combine(dir,"cache-0.9"),"new HUD and cache");
+        Assert(!launch.Environment.ContainsKey("LARP_RESOLUTION"),"native automatic resolution");
         Assert(launch.ArgumentList.Contains("--execute")&&launch.Environment["LARP_DATA_DIR"]==p.Data&&launch.Environment["LARP_NO_MODS"]=="1","plan");
         var check=p.Command(true);Assert(!check.ArgumentList.Contains("--execute"),"preflight only");
         foreach(var mode in new[]{"balanced","fast","full"}) {
@@ -143,27 +162,44 @@ internal sealed partial class Launcher {
             var prep=p.Command(true,true);
             Assert(prep.ArgumentList.SequenceEqual(new[]{"prepare-shaders",p.Game,"--prepare-mode",mode})
                 && prep.Environment["LARP_NO_MODS"]=="1" && prep.Environment["LARP_CACHE_DIR"]==p.Cache
-                && prep.Environment["LARP_RESOLUTION"]==launch.Environment["LARP_RESOLUTION"],"shader plan "+mode);
+                && !prep.Environment.ContainsKey("LARP_RESOLUTION"),"shader plan "+mode);
         }
         Assert(launch.Environment["CALDAS_LANGUAGE"]=="en"&&launch.Environment["LARP_PERF_OVERLAY"]=="mini"
             &&!launch.Environment.ContainsKey("LARP_SUBRENDER_WORKERS")&&!launch.Environment.ContainsKey("LARP_HIDE_PIPELINE_BANNER"),"default HUD");
         var legacy=File.ReadAllText(p.Prefs);
         var old=System.Text.Json.JsonSerializer.Deserialize<Dictionary<string,string>>(legacy)!;
-        old.Remove("caldasWorkers");old.Remove("caldasBatch");old["batchState"]="1";
-        old["workerMode"]="8";
+        foreach(var key in new[]{"caldasWorkers","caldasBatch","workerMode","batchState","gaps","tls"})old[key]="1";
         File.WriteAllText(p.Prefs,System.Text.Json.JsonSerializer.Serialize(old));
         var migrated=new Profile(dir);
-        Assert(migrated.On("batchState")&&!migrated.On("caldasBatch"),"independent batching on upgrade");
-        Assert(migrated.Get("workerMode")=="8" && migrated.Get("caldasWorkers")=="auto"
-            && !migrated.Command(false).Environment.ContainsKey("LARP_SUBRENDER_WORKERS"),"automatic workers on upgrade");
-        migrated.Set("caldasWorkers","8");
-        Assert(new Profile(dir).Command(false).Environment["LARP_SUBRENDER_WORKERS"]=="8","explicit eight workers");
+        foreach(var plan in new[]{migrated.Command(false),migrated.Command(true),migrated.Command(true,true)}) {
+            foreach(var key in new[]{"CALDAS_BATCH_STATE","LARP_TEX_LOCAL_INFO","LARP_TEX_REUSE_GAPS","LARP_SUBRENDER_WORKERS"})
+                Assert(!plan.Environment.ContainsKey(key),"legacy override "+key);
+        }
+        Assert(migrated.On("caldasBatch"),"previous preferences preserved for rollback");
         File.WriteAllText(p.Prefs,legacy);
-        p.Set("lang","pt");p.Set("hudMode","full");p.Set("hudScale","125%");p.Set("showPipelines","0");p.Set("caldasWorkers","6");
+        p.Set("lang","pt");p.Set("hudMode","full");p.Set("hudScale","125%");p.Set("showPipelines","0");p.Set("resolution","1920x1080");
         var env=new Profile(dir).Command(false).Environment;
         Assert(env["CALDAS_LANGUAGE"]=="pt"&&env["LARP_PERF_OVERLAY"]=="1"&&env["LARP_PANEL_SCALE"]=="125%"
-            &&env["LARP_SUBRENDER_WORKERS"]=="6"&&env["LARP_HIDE_PIPELINE_BANNER"]=="1","custom HUD");
+            &&env["LARP_RESOLUTION"]=="1920x1080"&&env["LARP_HIDE_PIPELINE_BANNER"]=="1","custom HUD");
         p.Set("hudMode","off");Assert(p.Command(false).Environment["LARP_PERF_OVERLAY"]=="0","hidden HUD");
         Assert(File.ReadAllText(p.Ini)==original,"HUD must preserve picture settings");
+        var firstRun=Path.Combine(dir,"clean-setup");
+        var source=Path.Combine(firstRun,"fixture-profile");
+        var sample=Path.Combine(source,"saves","user","id","SARC0015~example","v1");
+        Directory.CreateDirectory(sample);
+        File.WriteAllText(Path.Combine(sample,"manifest"),"sample");
+        File.WriteAllText(Path.Combine(source,"settings.ini"),"[picture]\nframe_rate = 120\nupscaler_mode = quality\n");
+        File.WriteAllText(Path.Combine(firstRun,"fixture-config.json"),
+            """{"launch":{"console":"series-x","subrenderWorkers":8,"prepareMode":"full","dlssPreset":"M","asyncCompute":false,"allowTearing":false,"useMfgUnlocker":true}}""");
+        var fresh=new Profile(firstRun);
+        var plan081=fresh.Command(false);
+        Assert(fresh.Get("console")=="series-x"&&fresh.Get("prepareMode")=="full"
+            &&fresh.Pic("frame_rate")=="120"&&fresh.Pic("upscaler_mode")=="quality"
+            &&Profile.LastSave(fresh.Title)!=null&&!fresh.PT,"first run profile");
+        Assert(plan081.Environment["LARP_SUBRENDER_WORKERS"]=="8"&&plan081.Environment["LARP_DLSS_PRESET"]=="M"
+            &&plan081.Environment["LARP_ASYNC_COMPUTE"]=="0"&&plan081.Environment["LARP_NO_TEARING"]=="1"
+            &&!plan081.Environment.Keys.Any(x=>x.StartsWith("LARP_MFG")),"0.8.1 launch options");
+        fresh.Picture("frame_rate","60");
+        Assert(new Profile(firstRun).Pic("frame_rate")=="60"&&File.ReadAllText(Path.Combine(source,"settings.ini")).Contains("120"),"isolated settings");
     }
 }

@@ -88,17 +88,18 @@ internal sealed class Profile {
         var local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         var original=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"app.skuza.vodka");
         string config=Path.Combine(original,"launcher-config.json");
-        Root=test??Path.Combine(local,"CaldasLauncher");
+        Root=test??Path.Combine(local,"CaldasLauncher","0.9");
         Data=Path.Combine(Root,"data");
         Mods=Path.Combine(Root,"mods");
         Logs=Path.Combine(Root,"logs");
         Snapshots=Path.Combine(Root,"backups");
-        Cache=test==null?Path.Combine(local,"CaldasTextureLab1","cache"):Path.Combine(Root,"cache");
+        Cache=Path.Combine(Root,"cache-0.9");
         Engine=Path.Combine(AppContext.BaseDirectory,"runtime","vodka.exe");
         Shaders=Path.Combine(AppContext.BaseDirectory,"runtime","shader-replace");
         foreach(var d in new[]{Root,Data,Mods,Logs,Snapshots,Cache}){Directory.CreateDirectory(d);Plain(d);}
         JsonElement configRoot=default;
-        if(!testing&&File.Exists(config))try {configRoot=JsonSerializer.Deserialize<JsonElement>(File.ReadAllText(config));}catch(JsonException){}
+        if(testing)config=Path.Combine(Root,"fixture-config.json");
+        if(File.Exists(config))try {configRoot=JsonSerializer.Deserialize<JsonElement>(File.ReadAllText(config));}catch(JsonException){}
         string Read(string section,string name,string def) {
             if(configRoot.ValueKind==JsonValueKind.Object && configRoot.TryGetProperty(section,out var sect)
                 && sect.ValueKind==JsonValueKind.Object && sect.TryGetProperty(name,out var val)
@@ -109,7 +110,7 @@ internal sealed class Profile {
         var configured=Read("paths","dataDir",normal);
         var installed=Path.GetDirectoryName(Read("paths","larpExe",Path.Combine(local,"VODKA","vodka.exe")))??"";
         Original=testing ? Path.Combine(Root,"fixture-profile") : FindProfile(configured,normal,Path.Combine(installed,"data"),Path.Combine(local,"VODKA","data"))
-            ??Path.Combine(normal,"7952987A");
+            ??Path.Combine(Path.IsPathFullyQualified(configured)?configured:normal,"7952987A");
         if(File.Exists(Prefs)) values=JsonSerializer.Deserialize<Dictionary<string,string>>(File.ReadAllText(Prefs))??new();
         else {
             values["game"]=Read("paths","gameDir","");
@@ -122,25 +123,21 @@ internal sealed class Profile {
                     File.WriteAllText(f,"test fixture");
                 }
             }
-            foreach(var pair in new[]{("console","series-s"),("resolution","1920x1080"),("dlssPreset","default"),("subrenderWorkers","8")})
+            foreach(var pair in new[]{("console","series-s"),("resolution","default"),("dlssPreset","default"),("prepareMode","full"),("subrenderWorkers","0"),("gameLanguage","auto"),("dsTriggerStrength","strong")})
                 values[pair.Item1]=Read("launch",pair.Item1,pair.Item2);
-            foreach(var key in new[]{"skipIntro","autoMinimize","perfOverlay","vsync","asyncCompute","lazyPipelines","allowTearing"})
-                values[key]=Read("launch",key,key is "autoMinimize" or "skipIntro"?"true":"false").ToLowerInvariant()=="true"?"1":"0";
-            values["gaps"]=values["tls"]=values["autoBackup"]="1";
+            foreach(var key in new[]{"skipIntro","autoMinimize","perfOverlay","vsync","asyncCompute","lazyPipelines","allowTearing","ultrawide","hidePipelineBanner","weatherFix","rainFix"})
+                values[key]=Read("launch",key,key is "autoMinimize" or "skipIntro" or "asyncCompute" or "allowTearing"?"true":"false").ToLowerInvariant()=="true"?"1":"0";
+            values["showPipelines"]=On("hidePipelineBanner")?"0":"1";
+            values["autoBackup"]="1";
             values["lang"]="en";
-            values["workerMode"]="auto";
             values["hudMode"]="mini";
             Set("mods","0");
         }
-        // The original launcher imported its default of eight as a fixed
-        // override. Give Caldas its own preference and keep the old one for rollback.
-        var legacyWorkers=Get("workerMode",Get("subrenderWorkers","auto"));
-        values.TryAdd("caldasWorkers",legacyWorkers is "5" or "6" or "7" ? legacyWorkers : "auto");
+        // Only the stock rendering options are exported from this profile.
         values.TryAdd("hudMode", On("perfOverlay")?"mini":"off");
         values.TryAdd("showPipelines","1");
         values.TryAdd("hudScale","default");
-        values.TryAdd("caldasBatch","0");
-        if(Get("prepareMode") is not ("fast" or "balanced" or "full"))values["prepareMode"]="balanced";
+        if(Get("prepareMode") is not ("fast" or "balanced" or "full"))values["prepareMode"]="full";
         if(!Directory.Exists(Title)) {
             string temp=Path.Combine(Data,"initial-"+Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(temp);
@@ -230,12 +227,12 @@ internal sealed class Profile {
         var up=Pic("upscaler");var fg=Pic("frame_generation");var gen=Pic("frame_generator");
         if(up=="dlss")Need(Path.Combine(Lib,"dlss","nvngx_dlss.dll"),"DLSS");
         if(up=="xess")Need(Path.Combine(Lib,"xess","libxess.dll"),"XeSS");
-        if(up=="fsr"||gen=="fsr")Need(Path.Combine(Lib,"fsr","amd_fidelityfx_loader_dx12.dll"),"FSR");
+        if(up=="fsr"||(gen=="fsr"&&fg=="2x"))Need(Path.Combine(Lib,"fsr","amd_fidelityfx_loader_dx12.dll"),"FSR");
         if(fg is "2x" or "3x" or "4x") {
             if(up=="off")items.Add(T("Turn off frame generation or choose an upscaler.","Desliga a geração de fotogramas ou escolhe um método de ampliação."));
             if(gen=="dlss")Need(Path.Combine(Lib,"streamline","sl.interposer.dll"),"Streamline");
             if(gen=="xess")Need(Path.Combine(Lib,"xess","libxess_fg.dll"),"XeSS FG");
-            if(gen is "fsr" or "xess" && fg!="2x")items.Add(T("Use 2× with this frame generator.","Usa 2× com este gerador de fotogramas."));
+            if(gen=="fsr" && fg!="2x")items.Add(T("Use 2× with this frame generator.","Usa 2× com este gerador de fotogramas."));
         }
         return items.ToArray();
     }
@@ -255,7 +252,7 @@ internal sealed class Profile {
                 throw new IOException(T("Incomplete shader package. Extract the entire ZIP.","Shaders incompletos. Extrai o ZIP completo."));
         var bins=Path.Combine(Root,"bin");
         Directory.CreateDirectory(bins);Plain(bins);
-        var bin=Path.Combine(bins,"0.8.1");
+        var bin=Path.Combine(bins,"0.9.0");
         Directory.CreateDirectory(Path.Combine(bin,"D3D12"));Plain(bin);Plain(Path.Combine(bin,"D3D12"));
         var exe=Path.Combine(bin,"vodka.exe");
         Stage(Engine,exe);
@@ -265,15 +262,23 @@ internal sealed class Profile {
         var p=new ProcessStartInfo(exe){UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=bin,
             RedirectStandardOutput=true,RedirectStandardError=true,StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8};
         var env=p.Environment;
-        foreach(var k in env.Keys.Where(k=>k.StartsWith("LARP_",StringComparison.OrdinalIgnoreCase)).ToArray())env.Remove(k);
+        foreach(var k in env.Keys.Where(k=>k.StartsWith("LARP_",StringComparison.OrdinalIgnoreCase)||k.StartsWith("CALDAS_",StringComparison.OrdinalIgnoreCase)).ToArray())env.Remove(k);
         void E(string k,string v)=>env["LARP_"+k]=v;
         E("GAME_DIR",Game);E("DATA_DIR",Data);E("CACHE_DIR",Cache);E("SHADER_REPLACE",Shaders);E("LOG","info");env["NO_COLOR"]="1";
         foreach(var dir in new[]{"dlss","fsr","xess","streamline"})E(dir.ToUpperInvariant()+(dir=="streamline"?"_DIR":"_PATH"),Path.Combine(Lib,dir));
-        E("TEX_LOCAL_INFO",Get("tls"));E("TEX_REUSE_GAPS",Get("gaps"));
-        E("RESOLUTION",Get("resolution"));E("RT","hardware");
-        if(Get("caldasWorkers")!="auto")E("SUBRENDER_WORKERS",Get("caldasWorkers"));
+        var resolution=Get("resolution","default");
+        if(resolution is not ("default" or "auto" or ""))E("RESOLUTION",resolution);
+        E("RT","hardware");
+        E("ULTRAWIDE",On("ultrawide")?"1":"0");
+        if(Get("subrenderWorkers") is "5" or "6" or "7" or "8")
+            E("SUBRENDER_WORKERS",Get("subrenderWorkers"));
+        if(Get("gameLanguage") is not ("" or "auto"))E("GAME_LANGUAGE",Get("gameLanguage"));
+        if(Get("dsTriggerStrength") is "strong" or "medium" or "weak" or "off")
+            E("DS_TRIGGER_STRENGTH",Get("dsTriggerStrength"));
+        if(On("weatherFix"))E("WEATHER_FIX","1");
+        if(!prepare&&!verify&&On("rainFix"))E("RAIN_FIX","1");
         env["CALDAS_LANGUAGE"]=PT?"pt":"en";
-        env["CALDAS_BATCH_STATE"]=On("caldasBatch")?"1":"0";
+        E("OVERLAY_THEME","caldas");
         E("PERF_OVERLAY",Get("hudMode") switch{"mini"=>"mini","full"=>"1",_=>"0"});
         if(Get("hudScale")!="default")E("PANEL_SCALE",Get("hudScale"));
         if(!On("showPipelines"))E("HIDE_PIPELINE_BANNER","1");
@@ -288,6 +293,7 @@ internal sealed class Profile {
             return p;
         }
         if(verify||!On("mods"))E("NO_MODS","1");else E("MODS_DIR",Mods);
+        if(!verify && Pic("frame_generator")=="xess" && Pic("frame_generation")=="2x")E("XESS_FG","2");
         var bindings=Path.Combine(Root,"bindings.ini");
         if(!File.Exists(bindings)&&File.Exists(Path.Combine(Game,"bindings.ini")))File.Copy(Path.Combine(Game,"bindings.ini"),bindings);
         if(File.Exists(bindings))E("MNK_BINDINGS",bindings);
@@ -304,7 +310,7 @@ internal sealed class Profile {
         if(!verify && !prepare && On("autoBackup"))Backup("auto");
         var log=Path.Combine(Logs,DateTime.Now.ToString("yyyyMMdd-HHmmssfff")+(prepare?"-shaders":verify?"-check":"-play")+".log");
         using var output=new StreamWriter(log,false,Encoding.UTF8,16384);
-        output.WriteLine("CALDAS_BATCH_STATE="+info.Environment["CALDAS_BATCH_STATE"]);
+        output.WriteLine("Caldas 0.9.0 / VODKA 0.8.1");
         var flush=Stopwatch.StartNew();
         using var process=new Process{StartInfo=info};
         bool verified=false,missing=false,partial=false;
@@ -317,7 +323,8 @@ internal sealed class Profile {
                 output.WriteLine(e.Data);
                 if(flush.ElapsedMilliseconds>=1000||e.Data.Contains("ERROR")){output.Flush();flush.Restart();}
                 if(prepare) {
-                    if(e.Data.StartsWith("PROGRESS ") && timer.ElapsedMilliseconds-lastUpdate>=300) {
+                    if(e.Data.StartsWith("PROGRESS ") && (timer.ElapsedMilliseconds-lastUpdate>=300
+                        ||Regex.IsMatch(e.Data,@"^PROGRESS (\d+)/\1$"))) {
                         lastUpdate=timer.ElapsedMilliseconds;
                         progress?.Report(e.Data.Substring(9));
                     }
