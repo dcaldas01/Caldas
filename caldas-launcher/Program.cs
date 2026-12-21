@@ -226,6 +226,54 @@ internal sealed partial class Launcher {
                 cmd.Environment["LARP_DATA_DIR"]!=shared,"only cache is shared");
         }
         Assert(File.ReadAllText(sentinel)=="unchanged","no cache reset");
+        var before=File.ReadAllText(existing.Ini);
+        var cold=existing.Command(false);
+        Assert(existing.Get("pipelineStartup")=="adaptive"&&PipelineStartup.Describe(cold.Environment)=="full","cold startup");
+        string pipelines=Path.Combine(shared,"pipelines");
+        string blobFolder=Path.Combine(pipelines,"blobs","ab");
+        Directory.CreateDirectory(blobFolder);
+        var pipelineFile=Path.Combine(pipelines,"created-pipelines.bin");
+        var shaderFile=Path.Combine(pipelines,"created-shaders.bin");
+        var draws=Path.Combine(pipelines,"drawn-pipelines.txt");
+        static void Index(string file,string tag) {
+            using var stream=new BinaryWriter(File.Create(file));
+            stream.Write(System.Text.Encoding.ASCII.GetBytes(tag));stream.Write(4);stream.Write(1234);
+        }
+        Index(pipelineFile,"VICPSOS1");
+        Index(shaderFile,"VICPSHD1");
+        File.WriteAllText(Path.Combine(blobFolder,new string('0',30)),"test");
+        File.WriteAllLines(draws,Enumerable.Repeat(new string('f',32),256));
+        Assert(!PipelineStartup.HasHistory(shared),"menu or duplicate keys");
+        File.WriteAllLines(draws,Enumerable.Range(1,256).Select(n=>n.ToString("x32")));
+        var hot=existing.Command(false);
+        Assert(PipelineStartup.Describe(hot.Environment)=="history"&&hot.Environment["LARP_LAZY_PIPELINES"]=="1"
+            &&hot.Environment["LARP_CUT_PSO_PRELOAD"]=="1"&&hot.Environment["LARP_WARM_SIBLINGS"]=="1","adaptive replay");
+        var allowed=new[]{"LARP_LAZY_PIPELINES","LARP_LAZY_DRAWN_REPLAY","LARP_CUT_PSO_PRELOAD","LARP_WARM_SIBLINGS"};
+        foreach(var key in cold.Environment.Keys.Union(hot.Environment.Keys).Except(allowed))
+            Assert(hot.Environment[key]==cold.Environment[key],"unchanged environment "+key);
+        Assert(cold.ArgumentList.SequenceEqual(hot.ArgumentList)&&File.ReadAllText(existing.Ini)==before,"unchanged graphics and arguments");
+        foreach(var plan in new[]{existing.Command(true),existing.Command(true,true)})
+            Assert(!plan.Environment.ContainsKey("LARP_LAZY_DRAWN_REPLAY")&&plan.Environment["LARP_LAZY_PIPELINES"]=="0","no change to verify or prepare");
+        existing.Set("pipelineStartup","eager");
+        Assert(PipelineStartup.Describe(new Profile(firstRun).Command(false).Environment)=="full","manual full");
+        existing.Set("pipelineStartup","demand");
+        Assert(PipelineStartup.Describe(existing.Command(false).Environment)=="demand","manual demand");
+        existing.Set("pipelineStartup","adaptive");
+        File.WriteAllBytes(shaderFile,"VICPSHD1"u8.ToArray());
+        Assert(PipelineStartup.Describe(existing.Command(false).Environment)=="full","truncated cache");
+        Index(shaderFile,"BADINDEX");
+        Assert(!PipelineStartup.HasHistory(shared),"unknown format");
+        var queueLog=Path.Combine(dir,"queue-test.log");
+        File.WriteAllText(queueLog,"nothing completed yet");
+        Assert(PipelineStartup.QueueTime(queueLog)==null,"no fabricated startup time");
+        File.AppendAllText(queueLog,"\nCaldas startup_queue_ms=16412\r\n");
+        Assert(PipelineStartup.QueueTime(queueLog)==16412,"startup timing");
+        Go(1);Capture(dir,"pt-pipeline-page",910,645);
+        ((ScrollViewer)page.Content).ScrollToBottom();Capture(dir,"pt-pipeline-mode",910,645);
+        var startup=Pick("Arranque das pipelines");
+        Assert(startup.SelectedIndex==0,"default adaptive selection");
+        startup.SelectedIndex=1;Assert(p.Get("pipelineStartup")=="eager","manual full selection");
+        startup.SelectedIndex=0;
         Assert(Profile.VodkaCache("relative",shared)==null&&Profile.VodkaCache("",shared)==shared,"cache discovery");
         Assert(Profile.VodkaCache(sentinel,shared)==null&&Profile.VodkaCache(Path.GetPathRoot(dir)!,shared)==null,"reject invalid paths");
         string FeedRow(string v,bool draft=false,string? url=null) {

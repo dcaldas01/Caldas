@@ -119,7 +119,9 @@ internal sealed partial class Launcher {
         foreach(string file in files) {
             var info=new FileInfo(file);
             var kind=file.EndsWith("-play.log")?T("Game","Jogo"):file.EndsWith("-shaders.log")?"Shaders":T("Verification","Verificação");
-            Row(list,kind+"    "+info.LastWriteTime.ToString("dd/MM/yyyy   HH:mm"),
+            var elapsed=file.EndsWith("-play.log")?PipelineStartup.QueueTime(file):null;
+            var timing=elapsed.HasValue?T("   ·   Startup queue ","   ·   Fila inicial ")+(elapsed.Value/1000.0).ToString("0.0")+" s":"";
+            Row(list,kind+"    "+info.LastWriteTime.ToString("dd/MM/yyyy   HH:mm")+timing,
                 ActionBtn(T("View","Consultar"),"\uE8A5",()=>Open(file)),info.Name+"   ·   "+((info.Length+1023)/1024)+" KiB");
         }
     }

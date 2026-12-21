@@ -154,6 +154,8 @@ internal sealed class Profile {
         values.TryAdd("hudMode", On("perfOverlay")?"mini":"off");
         values.TryAdd("showPipelines","1");
         values.TryAdd("checkUpdates","1");
+        if(Get("pipelineStartup") is not ("adaptive" or "eager" or "demand"))
+            values["pipelineStartup"]=On("lazyPipelines")?"demand":"adaptive";
         values.TryAdd("hudScale","default");
         if(Get("prepareMode") is not ("fast" or "balanced" or "full"))values["prepareMode"]="full";
         if(!Directory.Exists(Title)) {
@@ -302,7 +304,8 @@ internal sealed class Profile {
         E("PERF_OVERLAY",Get("hudMode") switch{"mini"=>"mini","full"=>"1",_=>"0"});
         if(Get("hudScale")!="default")E("PANEL_SCALE",Get("hudScale"));
         if(!On("showPipelines"))E("HIDE_PIPELINE_BANNER","1");
-        E("LAZY_PIPELINES",Get("lazyPipelines"));
+        if(prepare||verify)E("LAZY_PIPELINES",Get("lazyPipelines"));
+        else PipelineStartup.Configure(env,Get("pipelineStartup"),Cache);
         if(!On("asyncCompute"))E("ASYNC_COMPUTE","0");
         if(!On("allowTearing"))E("NO_TEARING","1");
         if(On("vsync"))E("VSYNC","1");
@@ -332,6 +335,8 @@ internal sealed class Profile {
         using var output=new StreamWriter(log,false,Encoding.UTF8,16384);
         output.WriteLine($"Caldas {Updates.Current} / Runtime 0.9.0 / VODKA 0.8.1");
         output.WriteLine(SharedCache?"Cache shared with VODKA":"Local Caldas cache");
+        if(!verify&&!prepare)output.WriteLine("Caldas pipeline_startup="+PipelineStartup.Describe(info.Environment));
+        long? startupMs=null;
         var flush=Stopwatch.StartNew();
         using var process=new Process{StartInfo=info};
         bool verified=false,missing=false,partial=false;
@@ -342,6 +347,8 @@ internal sealed class Profile {
             if(e.Data==null)return;
             lock(output) {
                 output.WriteLine(e.Data);
+                if(!verify&&!prepare&&startupMs==null&&e.Data.Contains("pipelines: startup queue drained"))
+                    startupMs=timer.ElapsedMilliseconds;
                 if(flush.ElapsedMilliseconds>=1000||e.Data.Contains("ERROR")){output.Flush();flush.Restart();}
                 if(prepare) {
                     if(e.Data.StartsWith("PROGRESS ") && (timer.ElapsedMilliseconds-lastUpdate>=300
@@ -362,8 +369,9 @@ internal sealed class Profile {
             }
         }
         process.OutputDataReceived+=Record;process.ErrorDataReceived+=Record;
-        process.Start();process.BeginOutputReadLine();process.BeginErrorReadLine();
+        timer.Restart();process.Start();process.BeginOutputReadLine();process.BeginErrorReadLine();
         await process.WaitForExitAsync().ConfigureAwait(false);
+        if(startupMs.HasValue)output.WriteLine("Caldas startup_queue_ms="+startupMs.Value);
         if(process.ExitCode!=0||(prepare?counts.Length==0:verify&&(!verified||missing)))
             throw new IOException(T("Check the session log","Consulta o registo da sessão")+" ("+process.ExitCode +")\n"+log);
         return partial?counts+T(" · Incomplete, check logs"," · Incompleto, consulta os registos"):counts;

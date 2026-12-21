@@ -243,6 +243,7 @@ internal sealed partial class Launcher:Window {
         } catch(Exception e) when (e is IOException or NotSupportedException or UnauthorizedAccessException or FormatException or ArgumentException) {return null;}
     }
     string ChoiceName(string key)=>key switch{
+        "adaptive"=>T("Adaptive","Adaptativo"),"eager"=>T("Full","Completo"),"demand"=>T("On demand","A pedido"),
         "0"=>T("Automatic","Automático"),"mini"=>T("Compact","Compacto"),"auto"=>T("Automatic","Automático"),
         "en"=>"English","pt"=>"Português","default"=>T("Default","Predefinição"),
         "series-s"=>"Series S","series-x"=>"Series X","off"=>T("Off","Desligado"),"on"=>T("On","Ligado"),
@@ -342,7 +343,9 @@ internal sealed partial class Launcher:Window {
         var gpu=Group(body,T("Rendering and pipelines","Renderização e pipelines"));
         Select(gpu,T("Render workers","Threads de renderização"),"subrenderWorkers","0|5|6|7|8");
         Switch(gpu,T("Async compute","Computação assíncrona"),"asyncCompute");
-        Switch(gpu,T("Lazy pipeline compilation","Compilação a pedido"),"lazyPipelines",T("Shorter startup may cause stutter in new areas.","O arranque mais rápido pode causar pausas ao visitar novas zonas."));
+        Select(gpu,T("Pipeline startup","Arranque das pipelines"),"pipelineStartup","adaptive|eager|demand",false,
+            T("Adaptive prioritizes previously used pipelines. Choose Full if new areas stutter.",
+              "O modo adaptativo dá prioridade às pipelines já usadas. Se houver pausas em zonas novas, escolhe Completo."));
     }
     bool Ask(string text)=>MessageBox.Show(this,text,"Caldas",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes;
     static void Open(string path)=>Process.Start(new ProcessStartInfo("explorer.exe"){UseShellExecute=false,ArgumentList={path}});
