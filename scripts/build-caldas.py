@@ -1,6 +1,7 @@
 """Build the Caldas desktop test package from this checkout and the 0.8.1 archive."""
 import argparse
 import hashlib
+import json
 import os
 from pathlib import Path
 import shutil
@@ -37,6 +38,27 @@ def build_launcher(dest):
     return dest / "Caldas.exe"
 
 
+def desktop_notices(dest):
+    assets = json.loads((ROOT / "caldas-launcher/obj/project.assets.json").read_text(encoding="utf-8-sig"))
+    wanted = {"microsoft.netcore.app.runtime.win-x64": "NET",
+              "microsoft.windowsdesktop.app.runtime.win-x64": "WindowsDesktop"}
+    for framework in assets["project"]["frameworks"].values():
+        for dep in framework.get("downloadDependencies", []):
+            pkg = dep["name"].lower()
+            if pkg not in wanted:
+                continue
+            version = dep["version"].strip("[]").split(",")[0]
+            paths = [Path(folder) / pkg / version for folder in assets["packageFolders"]]
+            source = next(p for p in paths if p.is_dir())
+            prefix = wanted.pop(pkg)
+            for name in ("LICENSE", "LICENSE.TXT", "THIRD-PARTY-NOTICES.TXT"):
+                if (source / name).is_file():
+                    target = name if name.endswith(".TXT") else name + ".TXT"
+                    shutil.copyfile(source / name, dest / (prefix + "-" + target))
+    if wanted or not all((dest / (name+"-LICENSE.TXT")).is_file() for name in ("NET", "WindowsDesktop")):
+        raise ValueError("Restore the self-contained Windows launcher before packaging")
+
+
 def package(dest, reference, engine, launcher):
     binary = engine.read_bytes()
     if f"VODKA-BUILD-ID:caldas-{ENGINE_VERSION};".encode() not in binary:
@@ -64,6 +86,7 @@ def package(dest, reference, engine, launcher):
             reference.extract(n, dest)
     for lib in ("opus-1.5.2", "libdeflate-1.27"):
         shutil.copyfile(ROOT / "third-party" / lib / "COPYING", dest / "licenses" / (lib + ".txt"))
+    desktop_notices(dest / "licenses")
     count = sum(p.is_file() for p in (runtime / "shader-replace").rglob("*"))
     if count != 183:
         raise ValueError(f"Unexpected shader file count {count}")

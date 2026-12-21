@@ -14,7 +14,8 @@ namespace Caldas;
 internal sealed partial class Launcher {
     [STAThread] public static int Main(string[] args) {
         bool online=args.Length==1&&args[0]=="--selftest-online";
-        bool verify=online||(args.Length==1&&args[0]=="--selftest");
+        bool setup=args.Length==1&&args[0]=="--selftest-setup";
+        bool verify=online||setup||(args.Length==1&&args[0]=="--selftest");
         string testPath=Path.Combine(AppContext.BaseDirectory,"check-"+DateTime.Now.ToString("yyyyMMdd-HHmmssfff"));
         using var mutex=new Mutex(true,verify?Guid.NewGuid().ToString():"Local\\CaldasLauncher1",out var first);
         if(!first) {
@@ -27,6 +28,7 @@ internal sealed partial class Launcher {
             var view=new Launcher(model,verify);
             if(verify) {
                 view.Check(testPath);
+                CheckCleanInstall(testPath,setup);
                 if(online) {
                     var found=Updates.Check(new Version(0,8,1),CancellationToken.None).GetAwaiter().GetResult()
                         ??throw new InvalidOperationException("No public Windows preview");
@@ -57,6 +59,47 @@ internal sealed partial class Launcher {
         bitmap.Render(visual);bitmap.Render(shell);
         var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(bitmap));
         using var dest=File.Create(Path.Combine(dir,name+".png"));encoder.Save(dest);
+    }
+    static void CheckCleanInstall(string dir,bool download) {
+        static void Assert(bool ok,string key){if(!ok)throw new InvalidOperationException(key);}
+        var empty=Path.Combine(dir,"clean");
+        var profile=new Profile(empty,true);
+        var setup=new Launcher(profile,true);
+        Assert(setup.current==SetupPage&&profile.Lib==profile.ManagedLib&&!profile.SharedCache&&profile.NeedsSetup,"fresh setup");
+        Assert(Libraries.Required(profile).SequenceEqual(new[]{"D3D12","SDL3"}),"minimum install");
+        Assert(new GraphicsCard("RTX",0x10de,0).Recommended=="DLSS"&&new GraphicsCard("",0x1002,0).Recommended=="FSR"
+            &&new GraphicsCard("",0x8086,0).Recommended=="XeSS"&&new GraphicsCard("",0,0).Recommended==null,"recommendations");
+        setup.Capture(dir,"setup-en");
+        profile.Set("lang","pt");setup.Go(SetupPage);
+        setup.Capture(dir,"setup-pt",910,645);
+        try{profile.SelectGame(empty);throw new InvalidOperationException("bad folder");}catch(IOException){}
+        string game=Path.Combine(empty,"Game");
+        Directory.CreateDirectory(game);File.WriteAllText(Path.Combine(game,"game_scarlett_master.exe"),"fixture");
+        profile.SelectGame(game);
+        setup.Go(SetupPage);setup.Capture(dir,"setup-folder-pt");
+        Assert(profile.GameFound&&profile.NeedsSetup,"libraries missing");
+        var choices=setup.SelectedLibraries();
+        Assert(choices.Contains("SDL3")&&choices.Contains("D3D12")&&!choices.Contains("MFG"),"safe choices");
+        Assert(!Libraries.Matches(Path.Combine(game,"game_scarlett_master.exe"),new string('0',64)),"wrong hash");
+        File.WriteAllText(Path.Combine(dir,"device.txt"),setup.DeviceName+" / "+string.Join(", ",choices));
+        if(!download)return;
+        void Install(string[] keys)=>Libraries.Install(profile.ManagedLib,profile.ManagedLib,keys,null,CancellationToken.None)
+            .GetAwaiter().GetResult();
+        Install(new[]{"D3D12","SDL3"});
+        Assert(!profile.NeedsSetup&&profile.Problems().Length==0,"base libraries");
+        var plan=profile.Command(true);
+        Assert(!plan.ArgumentList.Contains("--execute")&&plan.Environment["LARP_CACHE_DIR"]==profile.Cache
+            &&plan.Environment["LARP_DLSS_PATH"]==Path.Combine(profile.ManagedLib,"dlss"),"local verification");
+        var sdl=Path.Combine(profile.ManagedLib,"SDL3.dll");
+        var original=File.GetLastWriteTimeUtc(sdl);
+        Install(Libraries.Packs.Keys.ToArray());
+        Assert(File.GetLastWriteTimeUtc(sdl)==original,"reuse installed library");
+        foreach(var entry in Libraries.Packs.Values)
+            foreach(var file in entry.Files)
+                Assert(Libraries.Matches(entry.Location(profile.ManagedLib,file),file.Sha256),file.Name);
+        var reopened=new Profile(empty,true);
+        Assert(!reopened.NeedsSetup&&reopened.Game==game&&reopened.Lib==profile.ManagedLib,"fresh setup persisted");
+        File.WriteAllText(Path.Combine(dir,"setup.txt"),"Verified "+Libraries.Packs.Count+" packages");
     }
     void Check(string dir) {
         static void Assert(bool ok,string key){if(!ok)throw new InvalidOperationException(key);}

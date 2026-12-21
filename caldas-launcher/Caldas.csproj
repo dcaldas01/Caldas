@@ -7,12 +7,14 @@
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <PublishSingleFile>true</PublishSingleFile>
     <EnableSingleFileAnalyzer>false</EnableSingleFileAnalyzer>
-    <SelfContained>false</SelfContained>
+    <SelfContained>true</SelfContained>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
     <DebugType>none</DebugType>
     <AssemblyName>Caldas</AssemblyName>
-    <Version>0.9.2</Version>
-    <FileVersion>0.9.2.0</FileVersion>
-    <InformationalVersion>0.9.2</InformationalVersion>
+    <Version>0.9.3</Version>
+    <FileVersion>0.9.3.0</FileVersion>
+    <InformationalVersion>0.9.3</InformationalVersion>
     <Product>Caldas Launcher</Product>
     <ApplicationIcon>Mark.ico</ApplicationIcon>
     <NuGetAudit>false</NuGetAudit>
@@ -20,5 +22,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Resource Include="Mark.ico" />
+    <EmbeddedResource Include="Components.json" LogicalName="Caldas.Components.json" />
   </ItemGroup>
 </Project>

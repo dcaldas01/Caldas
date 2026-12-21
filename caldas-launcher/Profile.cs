@@ -17,7 +17,15 @@ internal sealed class Profile {
     public string Ini => Path.Combine(Title,"settings.ini");
     public string Prefs => Path.Combine(Root,"launcher.json");
     public string Game => Get("game");
-    public string Lib => Get("lib");
+    public string ManagedLib=>Path.Combine(Root,"libraries");
+    public string Lib=>Get("lib",ManagedLib);
+    public bool GameFound=>Path.IsPathFullyQualified(Game)&&File.Exists(Path.Combine(Game,"game_scarlett_master.exe"));
+    public bool NeedsSetup=>!GameFound||(!testing&&!Libraries.HasVisualCpp())||Libraries.Required(this).Any(k=>!Libraries.Packs[k].Present(Lib));
+    public void SelectGame(string folder) {
+        if(!Path.IsPathFullyQualified(folder)||!File.Exists(Path.Combine(folder,"game_scarlett_master.exe")))
+            throw new IOException(T("Choose the folder containing game_scarlett_master.exe.","Seleciona a pasta que contém game_scarlett_master.exe."));
+        Set("game",Path.GetFullPath(folder));
+    }
     public bool PT => Get("lang")=="pt";
     public string T(string en,string pt) => PT?pt:en;
     public string Get(string key,string fallback="") => values.GetValueOrDefault(key,fallback);
@@ -98,7 +106,7 @@ internal sealed class Profile {
         }catch(Exception e) when(e is IOException or ArgumentException or NotSupportedException or UnauthorizedAccessException){}
         return null;
     }
-    public Profile(string? test=null) {
+    public Profile(string? test=null,bool empty=false) {
         testing=test!=null;
         var local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         var original=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"app.skuza.vodka");
@@ -131,8 +139,8 @@ internal sealed class Profile {
         if(File.Exists(Prefs)) values=JsonSerializer.Deserialize<Dictionary<string,string>>(File.ReadAllText(Prefs))??new();
         else {
             values["game"]=Read("paths","gameDir","");
-            values["lib"]=Path.GetDirectoryName(Read("paths","larpExe",Path.Combine(local,"VODKA","vodka.exe")))??"";
-            if(testing) {
+            values["lib"]=testing||!File.Exists(Path.Combine(installed,"SDL3.dll"))?ManagedLib:installed;
+            if(testing&&!empty) {
                 values["game"]=Path.Combine(Root,"fixture-game");
                 values["lib"]=Path.Combine(Root,"fixture-lib");
                 foreach(var f in new[]{Path.Combine(Game,"game_scarlett_master.exe"),Path.Combine(Lib,"D3D12","D3D12Core.dll"),Path.Combine(Lib,"SDL3.dll")}) {
@@ -241,17 +249,13 @@ internal sealed class Profile {
         void Need(string path,string label){if(!File.Exists(path))items.Add(label);}
         Need(Engine,"runtime\\vodka.exe");
         if(!Directory.Exists(Shaders)||!Directory.EnumerateFiles(Shaders,"*.dxil").Any())items.Add("shader-replace");
-        Need(Path.Combine(Game,"game_scarlett_master.exe"),T("Game folder","Pasta do jogo"));
-        Need(Path.Combine(Lib,"D3D12","D3D12Core.dll"),"D3D12");
-        Need(Path.Combine(Lib,"SDL3.dll"),"SDL3");
+        if(!testing&&!Libraries.HasVisualCpp())items.Add("Microsoft Visual C++ x64");
+        if(!GameFound)items.Add(T("Game folder","Pasta do jogo"));
+        foreach(var key in Libraries.Required(this))
+            if(!Libraries.Packs[key].Present(Lib))items.Add(Libraries.Packs[key].Label);
         var up=Pic("upscaler");var fg=Pic("frame_generation");var gen=Pic("frame_generator");
-        if(up=="dlss")Need(Path.Combine(Lib,"dlss","nvngx_dlss.dll"),"DLSS");
-        if(up=="xess")Need(Path.Combine(Lib,"xess","libxess.dll"),"XeSS");
-        if(up=="fsr"||(gen=="fsr"&&fg=="2x"))Need(Path.Combine(Lib,"fsr","amd_fidelityfx_loader_dx12.dll"),"FSR");
         if(fg is "2x" or "3x" or "4x") {
             if(up=="off")items.Add(T("Turn off frame generation or choose an upscaler.","Desliga a geração de fotogramas ou escolhe um método de ampliação."));
-            if(gen=="dlss")Need(Path.Combine(Lib,"streamline","sl.interposer.dll"),"Streamline");
-            if(gen=="xess")Need(Path.Combine(Lib,"xess","libxess_fg.dll"),"XeSS FG");
             if(gen=="fsr" && fg!="2x")items.Add(T("Use 2× with this frame generator.","Usa 2× com este gerador de fotogramas."));
         }
         return items.ToArray();

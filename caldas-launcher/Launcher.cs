@@ -66,7 +66,7 @@ internal sealed partial class Launcher:Window {
             double fit=Math.Min(1,Math.Min(e.NewSize.Width/900,e.NewSize.Height/635));
             if(fit>0)shell.LayoutTransform=fit<1?new ScaleTransform(fit,fit):Transform.Identity;
         };
-        Closing+=(_,e)=>{if(working){e.Cancel=true;WindowState=WindowState.Minimized;}};
+        Closing+=(_,e)=>{if(working){e.Cancel=true;if(installCancel!=null)installCancel.Cancel();else WindowState=WindowState.Minimized;}};
         Closed+=(_,_)=>updateLifetime.Cancel();
         if(!test && p.On("checkUpdates"))Loaded+=CheckOnOpen;
         StateChanged+=(_,_)=>shell.Margin=WindowState==WindowState.Maximized?new Thickness(7):new Thickness(0);
@@ -76,7 +76,7 @@ internal sealed partial class Launcher:Window {
             if(e.Key==Key.F5)Go(current);
             if(Keyboard.Modifiers==ModifierKeys.Control&&e.Key>=Key.D1&&e.Key<=Key.D6)Go(NavOrder[e.Key-Key.D1]);
         };
-        Go(0);
+        Go(p.NeedsSetup||(!test&&!p.On("manualLib")&&!p.Lib.Equals(p.ManagedLib,StringComparison.OrdinalIgnoreCase))?SetupPage:0);
     }
     static TextBlock Text(string text,double size=14,string color=Bright,bool bold=false) =>
         new(){Text=text,FontSize=size,Foreground=Paint(color),FontWeight=bold?FontWeights.SemiBold:FontWeights.Normal,
@@ -162,6 +162,7 @@ internal sealed partial class Launcher:Window {
     Action<string>? shaderProgress;
     void Footer(string message="",bool preparing=false) {
         shaderProgress=null;
+        if(current==SetupPage){SetupFooter(message);return;}
         var problem=!working&&p.Problems().Length>0;
         var msg=message.Length>0?message:working?T("Session in progress","Sessão em curso"):
             problem?T("Check your setup in System","Verifica a instalação em Sistema"):T("Ready to play","Pronto para jogar");
@@ -212,6 +213,7 @@ internal sealed partial class Launcher:Window {
     void Toast(string message) {Footer(message);toastTimer.Stop();toastTimer.Start();}
     void Go(int section) {
         current=section;updatePanel=null;toastTimer.Stop();Header();Footer();
+        if(section==SetupPage){page.Content=SetupView();return;}
         if(section==0){page.Content=Home();return;}
         var body=new StackPanel{Margin=new Thickness(34,24,27,26)};
         var note=section switch {
@@ -322,8 +324,8 @@ internal sealed partial class Launcher:Window {
         Select(scale,"Reflex 2 Frame Warp","frame_warp","off|on",true,warpDll
             ?T("Experimental. Requires RTX and an upscaler. Supports DLSS frame generation.",
                "Experimental. Requer RTX e ampliação. Compatível com geração de fotogramas DLSS.")
-            :T("Optional. Install Reflex 2 Frame Warp in VODKA → System → Get Runtimes before enabling it.",
-               "Opcional. Antes de ativar, instala o Reflex 2 Frame Warp no VODKA em System → Get Runtimes."));
+            :T("Optional. Enable it and open System → Setup to install the library.",
+               "Opcional. Ativa a opção e abre Sistema → Configurar para instalar a biblioteca."));
         Select(scale,T("Frame Warp reach (°)","Alcance do Frame Warp (°)"),"frame_warp_reach","1.0|1.5|1.9|2.5|3.0|4.0",true,
             T("Above 1.9°, edges may blur.","Acima de 1,9°, as margens podem ficar desfocadas."));
         Select(scale,T("Sharpening","Nitidez"),"upscaler_sharpening","off|0.1|0.2|0.3|0.4|0.5|0.6|0.7|0.8|0.9|1",true);
@@ -414,6 +416,8 @@ internal sealed partial class Launcher:Window {
     void SettingsPage(StackPanel body) {
         var group=Group(body,T("Launcher","Lançador"));
         Select(group,T("Language","Idioma"),"lang","en|pt",false,T("Launcher, F9 labels and shader progress.","Lançador, etiquetas do F9 e progresso dos shaders."));
+        Row(group,T("Device and libraries","Dispositivo e bibliotecas"),
+            ActionBtn(T("Setup","Configurar"),"\uE713",()=>Go(SetupPage)),DeviceName);
         UpdateRows(group);
         Switch(group,T("Caldas night cover","Capa noturna do Caldas"),"nightCover",
             T("Show the neon skyline in place of the local game cover.","Mostra a cidade néon em vez da capa local do jogo."));
@@ -442,11 +446,13 @@ internal sealed partial class Launcher:Window {
                 if(Directory.Exists(p.Get(key)))picker.InitialDirectory=p.Get(key);
                 if(picker.ShowDialog(this)!=true)return;
                 if(!File.Exists(IOPath.Combine(picker.FolderName,filename)))throw new IOException(T("The folder must contain ","A pasta deve conter ")+filename);
-                p.Set(key,picker.FolderName);Go(4);
+                if(key=="game")p.SelectGame(picker.FolderName);
+                else {p.Set(key,picker.FolderName);p.Set("manualLib","1");}
+                Go(4);
             }),p.Get(key)==""?T("Choose a folder","Seleciona uma pasta"):p.Get(key));
         }
         Location(T("Game folder","Pasta do jogo"),"game","game_scarlett_master.exe");
-        Location(T("VODKA runtime libraries","Bibliotecas VODKA"),"lib",@"D3D12\D3D12Core.dll");
+        Location(T("Runtime libraries","Bibliotecas do motor"),"lib",@"D3D12\D3D12Core.dll");
         var issues=p.Problems();
         Row(locations,T("Installation check","Verificação da instalação"),ActionBtn(T("Verify","Verificar"),"\uE9D5",()=>Launch(true)),
             issues.Length>0?string.Join("  ·  ",issues):T("Checks module loading without starting the game.","Verifica o carregamento de módulos sem iniciar o jogo."));
@@ -457,6 +463,7 @@ internal sealed partial class Launcher:Window {
     async void Launch(bool verify,bool prepare=false) {
         if(working||test)return;
         var issues=p.Problems();
+        if(p.NeedsSetup){Go(SetupPage);return;}
         if(issues.Length>0){Go(4);MessageBox.Show(this,string.Join("\n",issues),T("Check your setup","Verifica a configuração"));return;}
         if(Profile.Playing()){Toast(T("Close the game first","Fecha primeiro o jogo"));return;}
         working=true;toastTimer.Stop();page.IsEnabled=false;

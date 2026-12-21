@@ -37,7 +37,7 @@ internal sealed partial class Launcher {
         var left=new Grid{Margin=new Thickness(0,0,21,0)};
         left.Children.Add(cover);
         if(art==null && p.Problems().Length>0) {
-            var setup=ActionBtn(T("Choose game folder","Escolher pasta do jogo"),"\uE8B7",()=>Go(4));
+            var setup=ActionBtn(T("Set up Caldas","Configurar Caldas"),"\uE8B7",()=>Go(SetupPage));
             setup.VerticalAlignment=VerticalAlignment.Bottom;setup.HorizontalAlignment=HorizontalAlignment.Left;
             setup.Margin=new Thickness(22);left.Children.Add(setup);
         }

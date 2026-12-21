@@ -1,32 +1,30 @@
-# Caldas 0.9.2 · Windows x64
+# Caldas 0.9.3 · Windows x64
 
-**[Download Caldas 0.9.2 for Windows x64](https://github.com/dcaldas01/Caldas/releases/download/v0.9.2/Caldas-0.9.2-win64.zip)** · [Setup / Instalação](https://github.com/dcaldas01/Caldas/blob/v0.9.2/caldas-launcher/README.md) · [Source / Código](https://github.com/dcaldas01/Caldas/tree/v0.9.2)
+**[Download Caldas 0.9.3 for Windows x64](https://github.com/dcaldas01/Caldas/releases/download/v0.9.3/Caldas-0.9.3-win64.zip)** · [Setup / Instalação](https://github.com/dcaldas01/Caldas/blob/v0.9.3/caldas-launcher/README.md) · [Source / Código](https://github.com/dcaldas01/Caldas/tree/v0.9.3)
 
 ## English
 
-**Adaptive pipeline startup** uses the shared cache to prioritize graphics pipelines and variants drawn in previous sessions. Compute pipelines still load at creation. When memory permits, the runtime also prepares a limited set of related and cutscene pipelines.
+**You can now install Caldas on a PC that has never had another port installed.** The launcher includes .NET Desktop. You still need your own compatible game files and an internet connection to get missing components.
 
-- **Graphics → Pipeline startup** defaults to **Adaptive**. Without enough usable history, it falls back to **Full**. Existing **On demand** preferences are preserved.
-- **Logs** now shows the elapsed time from process launch until the initial pipeline queue finishes, once the session ends.
-- Existing graphics settings, shader files, saves and cache stay in place. There is no need to clear your cache. The runtime and HUD remain at 0.9.0.
+1. Extract the entire ZIP and run **Caldas.exe**. From 0.9.2, you can also use **System → Check now → Update**.
+2. Select your game folder. Setup detects the graphics card and suggests optional libraries. You can change the selection without changing graphics settings.
+3. Choose **Install and finish**. Caldas verifies the files and installs Direct3D 12, SDL3 and the selected libraries in its own profile. If Visual C++ x64 is missing, confirm the Microsoft installer.
+4. Select **Verify**. If your cache is empty, use **Prepare shaders** before playing.
 
-A first visit to a new area may cause a brief pause. Choose **Full** to restore the previous preload behavior. Offline tests verified pipeline selection and unchanged graphics settings. In-game startup times have not been benchmarked for this release.
-
-From 0.9.1, open **System → Check now → Update**. Alternatively, extract the full ZIP to a new folder. Close the previous launcher before opening the new **Caldas.exe**.
+Caldas creates its own cache on a fresh PC. Existing 0.9 profiles and compatible shared caches are preserved. Reopen setup from **System → Setup**. This release updates the launcher. The runtime and HUD stay at 0.9.0.
 
 ## Português
 
-O **arranque adaptativo** usa a cache partilhada para dar prioridade às pipelines gráficas e variantes usadas em sessões anteriores. As pipelines de computação continuam a ser preparadas quando o jogo as cria. Quando há memória disponível, o motor também prepara um conjunto limitado de pipelines relacionadas e de cinemáticas.
+**Já podes instalar o Caldas num PC que nunca teve outro port.** O launcher inclui o .NET Desktop. Precisas dos teus ficheiros compatíveis do jogo e de Internet para descarregar os componentes em falta.
 
-- Em **Gráficos → Arranque das pipelines**, o modo predefinido é **Adaptativo**. Sem histórico suficiente, o Caldas usa o modo **Completo**. Quem já tinha escolhido **A pedido** mantém essa preferência.
-- Em **Registos**, no fim de cada sessão que concluiu a fila inicial, podes consultar quanto tempo passou desde o arranque até a fila terminar.
-- Manténs as definições gráficas, os shaders, os saves e a cache. Não precisas de limpar a cache. O motor e a HUD continuam na versão 0.9.0.
+1. Extrai o ZIP completo e abre **Caldas.exe**. Na 0.9.2 também podes usar **Sistema → Procurar agora → Atualizar**.
+2. Clica em **EN** para mudar para português e escolhe a pasta do jogo. O assistente deteta a placa gráfica e sugere bibliotecas opcionais, sem alterar os gráficos.
+3. Clica em **Instalar e concluir**. O Caldas verifica os ficheiros e instala o Direct3D 12, o SDL3 e as bibliotecas escolhidas no seu próprio perfil. Se faltar o Visual C++ x64, confirma o instalador da Microsoft.
+4. Clica em **Verificar**. Se a cache estiver vazia, usa **Preparar shaders** antes de jogar.
 
-Podes sentir uma pausa breve ao visitar uma zona nova. Escolhe **Completo** para repor o pré-carregamento anterior. Os testes sem abrir o jogo confirmaram a seleção das pipelines e a preservação das definições gráficas. O tempo de arranque em jogo ainda não foi medido nesta versão.
+Numa instalação nova, o Caldas cria a sua própria cache. Os perfis 0.9 e as caches partilhadas compatíveis mantêm-se. Podes reabrir o assistente em **Sistema → Configurar**. Esta versão atualiza o launcher. O motor e a HUD continuam na 0.9.0.
 
-Na 0.9.1, abre **Sistema → Procurar agora → Atualizar**. Também podes extrair o ZIP completo para uma pasta nova. Fecha o launcher anterior antes de abrir o novo **Caldas.exe**.
-
-Windows x64 · x86-64-v3 · .NET 8 Desktop Runtime x64 · GPL-3.0-or-later
+Windows x64 · x86-64-v3 · DirectX 12 · GPL-3.0-or-later
 
 ## Credits and source
 
