@@ -83,6 +83,21 @@ internal sealed class Profile {
         Restore(source,true);
     }
     readonly bool testing;
+    public readonly bool SharedCache;
+
+    // Resolve the launcher's absolute cache path once per session, including for
+    // existing 0.9 profiles. Never merge cache indexes from two different builds.
+    internal static string? VodkaCache(string configured,string standard) {
+        try {
+            var path=string.IsNullOrWhiteSpace(configured)?standard:Environment.ExpandEnvironmentVariables(configured);
+            if(!Path.IsPathFullyQualified(path)||path.StartsWith(@"\\")||path.StartsWith("//"))return null;
+            path=Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+            if(Path.GetDirectoryName(path)==null||File.Exists(path))return null;
+            if(Directory.Exists(path))return path;
+            if(configured.Length>0 && Directory.Exists(Path.GetDirectoryName(path)))return path;
+        }catch(Exception e) when(e is IOException or ArgumentException or NotSupportedException or UnauthorizedAccessException){}
+        return null;
+    }
     public Profile(string? test=null) {
         testing=test!=null;
         var local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
@@ -93,19 +108,21 @@ internal sealed class Profile {
         Mods=Path.Combine(Root,"mods");
         Logs=Path.Combine(Root,"logs");
         Snapshots=Path.Combine(Root,"backups");
-        Cache=Path.Combine(Root,"cache-0.9");
         Engine=Path.Combine(AppContext.BaseDirectory,"runtime","vodka.exe");
         Shaders=Path.Combine(AppContext.BaseDirectory,"runtime","shader-replace");
-        foreach(var d in new[]{Root,Data,Mods,Logs,Snapshots,Cache}){Directory.CreateDirectory(d);Plain(d);}
+        foreach(var d in new[]{Root,Data,Mods,Logs,Snapshots}){Directory.CreateDirectory(d);Plain(d);}
         JsonElement configRoot=default;
         if(testing)config=Path.Combine(Root,"fixture-config.json");
-        if(File.Exists(config))try {configRoot=JsonSerializer.Deserialize<JsonElement>(File.ReadAllText(config));}catch(JsonException){}
+        if(File.Exists(config))try {configRoot=JsonSerializer.Deserialize<JsonElement>(File.ReadAllText(config));}catch(Exception e) when(e is JsonException or IOException or UnauthorizedAccessException){}
         string Read(string section,string name,string def) {
             if(configRoot.ValueKind==JsonValueKind.Object && configRoot.TryGetProperty(section,out var sect)
                 && sect.ValueKind==JsonValueKind.Object && sect.TryGetProperty(name,out var val)
                 && !string.IsNullOrWhiteSpace(val.ToString())) return val.ToString();
             return def;
         }
+        var shared=VodkaCache(Read("paths","cacheDir",""),Path.Combine(testing?Root:original,"cache"));
+        Cache=shared??Path.Combine(Root,"cache-0.9");
+        SharedCache=shared!=null;
         var normal=Path.Combine(original,"data");
         var configured=Read("paths","dataDir",normal);
         var installed=Path.GetDirectoryName(Read("paths","larpExe",Path.Combine(local,"VODKA","vodka.exe")))??"";
@@ -136,6 +153,7 @@ internal sealed class Profile {
         // Only the stock rendering options are exported from this profile.
         values.TryAdd("hudMode", On("perfOverlay")?"mini":"off");
         values.TryAdd("showPipelines","1");
+        values.TryAdd("checkUpdates","1");
         values.TryAdd("hudScale","default");
         if(Get("prepareMode") is not ("fast" or "balanced" or "full"))values["prepareMode"]="full";
         if(!Directory.Exists(Title)) {
@@ -250,6 +268,8 @@ internal sealed class Profile {
         foreach(var ext in new[]{"cbvs","srvs","tsrvs","tuavs"})
             if(Directory.EnumerateFiles(Shaders,"*."+ext).Count()<4)
                 throw new IOException(T("Incomplete shader package. Extract the entire ZIP.","Shaders incompletos. Extrai o ZIP completo."));
+        Directory.CreateDirectory(Cache);
+        if(!SharedCache)Plain(Cache);
         var bins=Path.Combine(Root,"bin");
         Directory.CreateDirectory(bins);Plain(bins);
         var bin=Path.Combine(bins,"0.9.0");
@@ -310,7 +330,8 @@ internal sealed class Profile {
         if(!verify && !prepare && On("autoBackup"))Backup("auto");
         var log=Path.Combine(Logs,DateTime.Now.ToString("yyyyMMdd-HHmmssfff")+(prepare?"-shaders":verify?"-check":"-play")+".log");
         using var output=new StreamWriter(log,false,Encoding.UTF8,16384);
-        output.WriteLine("Caldas 0.9.0 / VODKA 0.8.1");
+        output.WriteLine($"Caldas {Updates.Current} / Runtime 0.9.0 / VODKA 0.8.1");
+        output.WriteLine(SharedCache?"Cache shared with VODKA":"Local Caldas cache");
         var flush=Stopwatch.StartNew();
         using var process=new Process{StartInfo=info};
         bool verified=false,missing=false,partial=false;

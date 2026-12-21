@@ -21,7 +21,7 @@ internal sealed partial class Launcher {
         grid.RowDefinitions.Add(new RowDefinition{Height=new GridLength(98)});
         var headline=Text("Grand Theft Auto VI",31,Bright,true);
         headline.FontWeight=FontWeights.Bold;
-        var version=Line(Text("CALDAS",12,Dim,true),Gap(8),Text("0.9.0",13,Aqua,true));
+        var version=Line(Text("CALDAS",12,Dim,true),Gap(8),Text(Updates.Current.ToString(),13,Aqua,true));
         var heading=Pair(headline,version);
         heading.Margin=new Thickness(0,0,0,12);
         grid.Children.Add(heading);

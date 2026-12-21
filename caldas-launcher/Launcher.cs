@@ -44,7 +44,7 @@ internal sealed partial class Launcher:Window {
     public Launcher(Profile profile,bool testing) {
         p=profile;test=testing;
         Resources.MergedDictionaries.Add(new ResourceDictionary{Source=new Uri("pack://application:,,,/Skin.xaml")});
-        Title="Caldas Launcher · 0.9.0";FontFamily=new FontFamily("Segoe UI");FontSize=14;
+        Title="Caldas Launcher · "+Updates.Current;FontFamily=new FontFamily("Segoe UI");FontSize=14;
         Background=Paint(BackgroundInk);Foreground=Paint(Bright);
         Width=Math.Min(1150,SystemParameters.WorkArea.Width-36);
         Height=Math.Min(785,SystemParameters.WorkArea.Height-30);
@@ -67,6 +67,8 @@ internal sealed partial class Launcher:Window {
             if(fit>0)shell.LayoutTransform=fit<1?new ScaleTransform(fit,fit):Transform.Identity;
         };
         Closing+=(_,e)=>{if(working){e.Cancel=true;WindowState=WindowState.Minimized;}};
+        Closed+=(_,_)=>updateLifetime.Cancel();
+        if(!test && p.On("checkUpdates"))Loaded+=CheckOnOpen;
         StateChanged+=(_,_)=>shell.Margin=WindowState==WindowState.Maximized?new Thickness(7):new Thickness(0);
         PreviewKeyDown+=(_,e)=>{
             if(working)return;
@@ -146,6 +148,12 @@ internal sealed partial class Launcher:Window {
         var controls=Line(language,Gap(13),ControlButton("\uE921",T("Minimize","Minimizar"),()=>WindowState=WindowState.Minimized),
             ControlButton("\uE922",T("Maximize or restore","Maximizar ou restaurar"),Maximize),
             ControlButton("\uE8BB",T("Close","Fechar"),Close));
+        if(available!=null) {
+            var badge=Btn(Text("↑  "+available.Version,13,Aqua,true),()=>{if(!working){Go(4);}},Clear,Stroke,9);
+            badge.ToolTip=T("Caldas update available","Nova versão do Caldas");
+            Label(badge,(string)badge.ToolTip);
+            controls.Children.Insert(0,Gap(10));controls.Children.Insert(0,badge);
+        }
         var fit=new Viewbox{Stretch=Stretch.Uniform,StretchDirection=StretchDirection.DownOnly,Child=tabs,HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(5,0,14,0)};
         grid.Children.Add(Pair(fit,controls));
         menu.Content=new Border{Background=Fade("#19162F","#101126"),Child=grid,BorderBrush=Paint(Stroke),BorderThickness=new Thickness(0,0,0,1)};
@@ -203,7 +211,7 @@ internal sealed partial class Launcher:Window {
     }
     void Toast(string message) {Footer(message);toastTimer.Stop();toastTimer.Start();}
     void Go(int section) {
-        current=section;toastTimer.Stop();Header();Footer();
+        current=section;updatePanel=null;toastTimer.Stop();Header();Footer();
         if(section==0){page.Content=Home();return;}
         var body=new StackPanel{Margin=new Thickness(34,24,27,26)};
         var note=section switch {
@@ -403,6 +411,7 @@ internal sealed partial class Launcher:Window {
     void SettingsPage(StackPanel body) {
         var group=Group(body,T("Launcher","Lançador"));
         Select(group,T("Language","Idioma"),"lang","en|pt",false,T("Launcher, F9 labels and shader progress.","Lançador, etiquetas do F9 e progresso dos shaders."));
+        UpdateRows(group);
         Switch(group,T("Caldas night cover","Capa noturna do Caldas"),"nightCover",
             T("Show the neon skyline in place of the local game cover.","Mostra a cidade néon em vez da capa local do jogo."));
         Switch(group,T("Minimize while playing","Minimizar durante o jogo"),"autoMinimize");
@@ -416,8 +425,11 @@ internal sealed partial class Launcher:Window {
         var shaders=Group(body,T("Shader preparation","Preparação de shaders"));
         Select(shaders,T("Preparation mode","Modo de preparação"),"prepareMode","fast|balanced|full",false,
             T("Balanced uses the current graphics profile. Full takes longer.","O modo equilibrado usa o perfil gráfico atual. O completo demora mais."));
-        Row(shaders,T("Shader cache","Cache de shaders"),ActionBtn(T("Prepare shaders","Preparar shaders"),"\uE945",()=>Launch(true,true)),
-            T("Build the cache before playing. This may take several minutes.","Cria a cache antes de jogar. Pode demorar alguns minutos."));
+        Row(shaders,p.SharedCache?T("Shared VODKA cache","Cache partilhada com o VODKA"):T("Local Caldas cache","Cache local do Caldas"),
+            ActionBtn(T("Open folder","Abrir pasta"),"\uE838",()=>{Directory.CreateDirectory(p.Cache);Open(p.Cache);}),p.Cache);
+        Row(shaders,T("Shader preparation","Preparação de shaders"),ActionBtn(T("Prepare shaders","Preparar shaders"),"\uE945",()=>Launch(true,true)),
+            T("Compatible files are reused. Close the other launcher’s game before preparing.",
+              "Os ficheiros compatíveis são reutilizados. Fecha o jogo no outro launcher antes de preparar."));
         var install=Group(body,T("Runtime files","Componentes gráficos"));
         RuntimeRows(install);
         var locations=Group(body,T("Installation","Instalação"));

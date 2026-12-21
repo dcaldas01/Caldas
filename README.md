@@ -1,40 +1,26 @@
-# Caldas 0.9.0 · Windows x64 Preview
+# Caldas 0.9.1 · Windows x64
 
-**[Download Caldas 0.9.0 for Windows x64](https://github.com/dcaldas01/Caldas/releases/download/v0.9.0/Caldas-0.9.0-win64.zip)** · [Setup / Instalação](https://github.com/dcaldas01/Caldas/blob/v0.9.0/caldas-launcher/README.md) · [Source / Código](https://github.com/dcaldas01/Caldas/tree/v0.9.0)
+**[Download Caldas 0.9.1 for Windows x64](https://github.com/dcaldas01/Caldas/releases/download/v0.9.1/Caldas-0.9.1-win64.zip)** · [Setup / Instalação](https://github.com/dcaldas01/Caldas/blob/v0.9.1/caldas-launcher/README.md) · [Source / Código](https://github.com/dcaldas01/Caldas/tree/v0.9.1)
 
 ## English
 
-**Performance** — We saw about **4% higher FPS** in a local playtest. This is a result from one PC. The comparison build and test conditions weren’t recorded in the report, and results may vary.
+**Upgrading from 0.9.0?** Close the game and launcher, extract the full Windows ZIP into a new folder and open **Caldas.exe**. Your 0.9 profile, saves and settings stay in place.
 
-- Change resolution, upscaling, quality and the FPS limit directly from Play. Quick settings and Graphics stay in sync.
-- We optimized the launcher’s shader progress display. The counter and bar update in place as each batch advances. When the home screen minimizes for play, it releases the cover image.
-- F9 highlights rendered FPS and shows the output rate with frame generation separately. Switch between English and Portuguese from the top bar.
-- The first launch copies available saves and supported settings into a separate 0.9 profile. Mods start disabled.
+- **Shared cache.** Caldas now reads the VODKA cache location at startup and reuses compatible shaders and pipelines. See the active folder under **System → Shader preparation**. If the shared folder is unavailable, Caldas can use its existing local cache. Some pipelines may still need to compile. Avoid running both games or shader preparation sessions at once.
+- **Update checks.** Caldas checks GitHub when it opens, including previews. You can turn this off or select **Check now** in **System**. Choose **Update** to download a new version. Caldas verifies the SHA-256 digest and installs it in a separate folder. Open the new executable when you're ready.
 
-Extract the whole ZIP. Close the game before first launch, run **Caldas.exe** and select **Verify**. The new cache starts empty. For the first session, use **System → Full** and **Prepare shaders**. This can take several minutes.
+This update changes the launcher. The runtime and in-game HUD remain at 0.9.0.
 
 ## Português
 
-**Desempenho** — Observámos cerca de **4% mais FPS** num teste local em jogo. O resultado é de um único PC. A versão de comparação e as condições do teste não foram indicadas. O ganho pode variar.
+**Vens da 0.9.0?** Fecha o jogo e o launcher, extrai o ZIP completo para uma pasta nova e abre **Caldas.exe**. Manténs o perfil 0.9, os saves e as definições.
 
-- Ajusta a resolução, a ampliação, a qualidade e o limite de FPS no separador Jogar. Os ajustes rápidos ficam sincronizados com a página Gráficos.
-- Otimizámos o indicador de preparação dos shaders. A barra e a contagem atualizam-se sem reconstruir o rodapé. Ao minimizar o ecrã inicial para jogar, o launcher liberta a imagem da capa.
-- O F9 destaca os FPS renderizados e mostra em separado a taxa com geração de fotogramas. Podes alternar entre português e inglês na barra superior.
-- No primeiro arranque, os saves disponíveis e as definições compatíveis são copiados para um perfil separado da série 0.9. Os mods começam desativados.
+- **Cache partilhada.** Ao abrir, o Caldas lê a localização da cache do VODKA e reutiliza shaders e pipelines compatíveis. Consulta a pasta ativa em **Sistema → Preparação de shaders**. Se a pasta partilhada estiver indisponível, o Caldas pode usar a cache local anterior. Algumas pipelines ainda podem precisar de compilação. Evita jogar ou preparar shaders nas duas aplicações ao mesmo tempo.
+- **Atualizações.** Ao abrir, o Caldas procura novas versões no GitHub, incluindo pré-lançamentos. Em **Sistema**, podes desativar a pesquisa ou escolher **Procurar agora**. Seleciona **Atualizar** para descarregar a nova versão. O Caldas verifica o SHA-256 e instala a atualização numa pasta separada. Abre o novo executável quando quiseres mudar de versão.
 
-Extrai o ZIP completo. Fecha o jogo antes do primeiro arranque, abre **Caldas.exe** e seleciona **Verificar**. A nova cache começa vazia. Antes da primeira sessão, escolhe **Sistema → Completo** e **Preparar shaders**. Pode demorar alguns minutos.
-
-![Caldas 0.9.0](https://raw.githubusercontent.com/dcaldas01/Caldas/v0.9.0/docs/caldas-090/launcher.png)
-
-*Preview with simulated progress / Pré-visualização com progresso simulado.*
+Esta atualização altera o launcher. O motor e a HUD do jogo mantêm a versão 0.9.0.
 
 Windows x64 · x86-64-v3 · .NET 8 Desktop Runtime x64 · GPL-3.0-or-later
-
-## F9
-
-![Caldas F9 with simulated counters](docs/caldas-090/f9.png)
-
-Simulated counters for layout testing. / Contadores simulados para testar a interface.
 
 ## Credits and source
 

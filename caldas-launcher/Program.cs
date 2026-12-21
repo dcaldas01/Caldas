@@ -13,7 +13,8 @@ using System.Collections.Generic;
 namespace Caldas;
 internal sealed partial class Launcher {
     [STAThread] public static int Main(string[] args) {
-        bool verify=args.Length==1&&args[0]=="--selftest";
+        bool online=args.Length==1&&args[0]=="--selftest-online";
+        bool verify=online||(args.Length==1&&args[0]=="--selftest");
         string testPath=Path.Combine(AppContext.BaseDirectory,"check-"+DateTime.Now.ToString("yyyyMMdd-HHmmssfff"));
         using var mutex=new Mutex(true,verify?Guid.NewGuid().ToString():"Local\\CaldasLauncher1",out var first);
         if(!first) {
@@ -26,6 +27,12 @@ internal sealed partial class Launcher {
             var view=new Launcher(model,verify);
             if(verify) {
                 view.Check(testPath);
+                if(online) {
+                    var found=Updates.Check(new Version(0,8,1),CancellationToken.None).GetAwaiter().GetResult()
+                        ??throw new InvalidOperationException("No public Windows preview");
+                    var installed=Updates.Download(found,Path.Combine(testPath,"verified"),CancellationToken.None).GetAwaiter().GetResult();
+                    File.WriteAllText(Path.Combine(testPath,"online.txt"),"Verified GitHub package "+found.Version+" "+Path.GetFileName(installed));
+                }
                 File.WriteAllText(Path.Combine(testPath,"passed.txt"),"PASS");
                 return 0;
             }
@@ -54,6 +61,13 @@ internal sealed partial class Launcher {
     void Check(string dir) {
         static void Assert(bool ok,string key){if(!ok)throw new InvalidOperationException(key);}
         Assert(!p.PT,"English default");
+        Assert(p.On("checkUpdates")&&!p.SharedCache,"offline fallback with startup checks enabled");
+        Go(4);Capture(dir,"updates");
+        var toggleUpdate=Walk<CheckBox>(page).Single(x=>AutomationProperties.GetName(x)=="Check for updates at startup");
+        toggleUpdate.IsChecked=false;
+        toggleUpdate.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        Assert(!new Profile(dir).On("checkUpdates"),"remember update checks off");
+        p.Set("checkUpdates","1");
         Go(5);Capture(dir,"en-logs");
         for(int n=0;n<5;n++){Go(n);Capture(dir,"en-"+n);}
         Walk<ComboBox>(page).First().SelectedIndex=1;
@@ -199,6 +213,37 @@ internal sealed partial class Launcher {
         Assert(plan081.Environment["LARP_SUBRENDER_WORKERS"]=="8"&&plan081.Environment["LARP_DLSS_PRESET"]=="M"
             &&plan081.Environment["LARP_ASYNC_COMPUTE"]=="0"&&plan081.Environment["LARP_NO_TEARING"]=="1"
             &&!plan081.Environment.Keys.Any(x=>x.StartsWith("LARP_MFG")),"0.8.1 launch options");
+        var shared=Path.Combine(firstRun,"My VODKA cache");
+        Directory.CreateDirectory(shared);
+        var sentinel=Path.Combine(shared,"keep.txt");
+        File.WriteAllText(sentinel,"unchanged");
+        File.WriteAllText(Path.Combine(firstRun,"fixture-config.json"),
+            System.Text.Json.JsonSerializer.Serialize(new{paths=new{cacheDir=shared}}));
+        var existing=new Profile(firstRun);
+        Assert(existing.SharedCache&&existing.Cache==shared,"configured cache for existing profiles");
+        foreach(var cmd in new[]{existing.Command(false),existing.Command(true),existing.Command(true,true)}) {
+            Assert(cmd.Environment["LARP_CACHE_DIR"]==shared&&cmd.Environment["LARP_DATA_DIR"]==fresh.Data&&
+                cmd.Environment["LARP_DATA_DIR"]!=shared,"only cache is shared");
+        }
+        Assert(File.ReadAllText(sentinel)=="unchanged","no cache reset");
+        Assert(Profile.VodkaCache("relative",shared)==null&&Profile.VodkaCache("",shared)==shared,"cache discovery");
+        Assert(Profile.VodkaCache(sentinel,shared)==null&&Profile.VodkaCache(Path.GetPathRoot(dir)!,shared)==null,"reject invalid paths");
+        string FeedRow(string v,bool draft=false,string? url=null) {
+            var r=new Release(Version.Parse(v),10,new string('a',64));
+            return System.Text.Json.JsonSerializer.Serialize(new{tag_name="v"+v,draft,prerelease=true,
+                assets=new[]{new{name=r.Folder+"-win64.zip",size=10,digest="sha256:"+r.Hash,browser_download_url=url??r.Download}}});
+        }
+        var feed="["+string.Join(",",FeedRow("0.9.2"),FeedRow("0.10.0"),FeedRow("1.0.0",true),
+            FeedRow("2.0.0",false,"https://invalid.example/other.zip"),FeedRow("0.9.0"))+"]";
+        available=Updates.Select(feed,new Version(0,9,1));
+        Assert(available?.Version==new Version(0,10,0),"preview order, drafts and origin");
+        Assert(Updates.Select(feed,new Version(0,10,0))==null,"no downgrade");
+        var bad=new Release(new Version(0,10,0),new FileInfo(sentinel).Length,new string('0',64));
+        try{Updates.Unpack(sentinel,bad,dir,CancellationToken.None);throw new InvalidOperationException("wrong checksum accepted");}
+        catch(InvalidDataException ex) when(ex.Message=="SHA-256"){}
+        Go(4);Capture(dir,"pt-update",910,645);
+        Go(0);Capture(dir,"pt-badge",910,645);
+        available=null;
         fresh.Picture("frame_rate","60");
         Assert(new Profile(firstRun).Pic("frame_rate")=="60"&&File.ReadAllText(Path.Combine(source,"settings.ini")).Contains("120"),"isolated settings");
     }

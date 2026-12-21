@@ -9,7 +9,7 @@ import tempfile
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.9.0"
+ENGINE_VERSION = "0.9.0"
 REFERENCE = "e12bd35aa927ef22825e6ae130b85f83de66baf06bf6e869c755f0d3662de040"
 
 
@@ -25,7 +25,7 @@ def build_engine():
     env.pop("RUSTFLAGS", None)
     env.update(CARGO_ENCODED_RUSTFLAGS="\x1f".join(flags), CARGO_TARGET_DIR=str(target),
                CARGO_PROFILE_RELEASE_LTO="fat", CARGO_PROFILE_RELEASE_CODEGEN_UNITS="1",
-               VODKA_BUILD_ID=f"caldas-{VERSION}", LARP_OPUS_SRC="../../third-party/opus-1.5.2")
+               VODKA_BUILD_ID=f"caldas-{ENGINE_VERSION}", LARP_OPUS_SRC="../../third-party/opus-1.5.2")
     subprocess.run(["cargo", "build", "--release", "--locked", "-p", "larp", "--bin", "vodka"],
                    env=env, cwd=ROOT, check=True)
     return target / "release" / "vodka.exe"
@@ -39,7 +39,7 @@ def build_launcher(dest):
 
 def package(dest, reference, engine, launcher):
     binary = engine.read_bytes()
-    if f"VODKA-BUILD-ID:caldas-{VERSION};".encode() not in binary:
+    if f"VODKA-BUILD-ID:caldas-{ENGINE_VERSION};".encode() not in binary:
         raise ValueError("Unexpected engine build ID")
     desktop = launcher.read_bytes()
     for data in (binary, desktop):
