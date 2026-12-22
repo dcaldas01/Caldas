@@ -1,4 +1,4 @@
-"""Build the Caldas desktop test package from this checkout and the 0.8.1 archive."""
+"""Build the Caldas desktop test package from this checkout and the 0.9.0 archive."""
 import argparse
 import hashlib
 import json
@@ -10,8 +10,8 @@ import tempfile
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-ENGINE_VERSION = "0.9.0"
-REFERENCE = "e12bd35aa927ef22825e6ae130b85f83de66baf06bf6e869c755f0d3662de040"
+ENGINE_VERSION = "0.9.4"
+REFERENCE = "c748557fd805ee45d5ee331cae6b08790b490f0882333018be9ce4759eaa437e"
 
 
 def build_engine():
@@ -94,7 +94,7 @@ def package(dest, reference, engine, launcher):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--reference", type=Path, required=True, help="Official v0.8.1 vodka-win64.zip")
+    parser.add_argument("--reference", type=Path, required=True, help="Official v0.9.0 vodka-win64.zip")
     parser.add_argument("--out", type=Path, required=True, help="New directory for the extracted package")
     parser.add_argument("--engine", type=Path, help="Reuse a locally built Caldas engine")
     parser.add_argument("--launcher", type=Path, help="Reuse a locally published Caldas.exe")

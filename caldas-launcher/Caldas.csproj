@@ -12,9 +12,9 @@
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
     <DebugType>none</DebugType>
     <AssemblyName>Caldas</AssemblyName>
-    <Version>0.9.3</Version>
-    <FileVersion>0.9.3.0</FileVersion>
-    <InformationalVersion>0.9.3</InformationalVersion>
+    <Version>0.9.4</Version>
+    <FileVersion>0.9.4.0</FileVersion>
+    <InformationalVersion>0.9.4</InformationalVersion>
     <Product>Caldas Launcher</Product>
     <ApplicationIcon>Mark.ico</ApplicationIcon>
     <NuGetAudit>false</NuGetAudit>

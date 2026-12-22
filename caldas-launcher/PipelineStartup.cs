@@ -29,7 +29,8 @@ internal static class PipelineStartup {
         var buffer=new byte[SampleBytes];
         int n=file.ReadAtLeast(buffer,buffer.Length,throwOnEndOfStream:false);
         var unique=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach(var raw in Encoding.ASCII.GetString(buffer,0,n).Split('\n')) {
+        int start=buffer.AsSpan(0,n).StartsWith("\uFEFF"u8)?3:0;
+        foreach(var raw in Encoding.ASCII.GetString(buffer,start,n-start).Split('\n')) {
             var key=raw.TrimEnd('\r');
             if(key.Length==32 && key.All(Uri.IsHexDigit) && unique.Add(key) && unique.Count>=MinDraws)
                 return true;

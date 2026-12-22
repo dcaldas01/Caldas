@@ -104,6 +104,13 @@ internal sealed partial class Launcher {
     void Check(string dir) {
         static void Assert(bool ok,string key){if(!ok)throw new InvalidOperationException(key);}
         Assert(!p.PT,"English default");
+        Assert(Resolutions.Split('|').Length==25,"24 display modes plus default");
+        var shadowCopy=Path.Combine(dir,"shader-check");
+        Profile.CopyTree(p.Shaders,shadowCopy);
+        Assert(Profile.CompatibleShaders(shadowCopy),"release fingerprint");
+        var variant=Directory.GetFiles(Path.Combine(shadowCopy,"nvidia-od"),"*.dxil").Single();
+        File.AppendAllText(variant,"test");
+        Assert(!Profile.CompatibleShaders(shadowCopy),"reject mismatched NVIDIA replacement");
         Assert(p.On("checkUpdates")&&!p.SharedCache,"offline fallback with startup checks enabled");
         Go(4);Capture(dir,"updates");
         var toggleUpdate=Walk<CheckBox>(page).Single(x=>AutomationProperties.GetName(x)=="Check for updates at startup");
@@ -164,7 +171,11 @@ internal sealed partial class Launcher {
         Pick("DLSS preset").SelectedIndex=1;
         Assert(p.Command(true).Environment["LARP_DLSS_PRESET"]=="M","DLSS model");
         Pick("DLSS preset").SelectedIndex=0;
-        Go(4);Capture(dir,"en-system");Pick("Language").SelectedIndex=1;
+        Go(4);Capture(dir,"en-system");
+        Pick("HUD shortcut").SelectedIndex=10;
+        Assert(p.Pic("panel_key")=="f11","HUD shortcut");
+        Pick("HUD shortcut").SelectedIndex=0;
+        Pick("Language").SelectedIndex=1;
         Go(0);Capture(dir,"pt-quick");
         Assert(Pick("Limite de FPS").SelectedIndex==0&&p.Pic("frame_rate")=="default","graphics to quick settings");
         Go(4);Capture(dir,"pt-system");Walk<ComboBox>(page).First().SelectedIndex=0;
@@ -176,6 +187,13 @@ internal sealed partial class Launcher {
         foreach(var (label,key,expected) in new[]{
             ("Reflex 2 Frame Warp","frame_warp","on"),
             ("Frame Warp reach (°)","frame_warp_reach","1.5"),
+            ("Smooth frame pacing","frame_pacing","on"),
+            ("Texture sharpness","texture_sharpness","soft"),
+            ("16× anisotropic filtering","anisotropic_filtering","on"),
+            ("Full-detail reflections","full_reflections","on"),
+            ("Colour filter","color_filter","25%"),
+            ("Passes","neural_rendering_passes","2x"),
+            ("Model preset","neural_rendering_preset","a"),
             ("Rain correction","rain_fix","on")}) {
             var choice=Walk<ComboBox>(page).Single(x=>AutomationProperties.GetName(x)==label);
             Assert(choice.SelectedIndex==0,"default "+key);
@@ -209,7 +227,7 @@ internal sealed partial class Launcher {
         p.ToggleMod(p.Plugins().Single());Assert(!p.On("mods"),"master");
         Go(0);Capture(dir,"small",910,645);
         var launch=p.Command(false);
-        Assert(Path.GetFileName(Path.GetDirectoryName(launch.FileName))=="0.9.0","isolated engine path");
+        Assert(Path.GetFileName(Path.GetDirectoryName(launch.FileName))=="0.9.4","isolated engine path");
         Assert(launch.Environment["LARP_OVERLAY_THEME"]=="caldas" && p.Cache==Path.Combine(dir,"cache-0.9"),"new HUD and cache");
         Assert(!launch.Environment.ContainsKey("LARP_RESOLUTION"),"native automatic resolution");
         Assert(launch.ArgumentList.Contains("--execute")&&launch.Environment["LARP_DATA_DIR"]==p.Data&&launch.Environment["LARP_NO_MODS"]=="1","plan");
@@ -249,13 +267,13 @@ internal sealed partial class Launcher {
         File.WriteAllText(Path.Combine(firstRun,"fixture-config.json"),
             """{"launch":{"console":"series-x","subrenderWorkers":8,"prepareMode":"full","dlssPreset":"M","asyncCompute":false,"allowTearing":false,"useMfgUnlocker":true}}""");
         var fresh=new Profile(firstRun);
-        var plan081=fresh.Command(false);
+        var plan090=fresh.Command(false);
         Assert(fresh.Get("console")=="series-x"&&fresh.Get("prepareMode")=="full"
             &&fresh.Pic("frame_rate")=="120"&&fresh.Pic("upscaler_mode")=="quality"
             &&Profile.LastSave(fresh.Title)!=null&&!fresh.PT,"first run profile");
-        Assert(plan081.Environment["LARP_SUBRENDER_WORKERS"]=="8"&&plan081.Environment["LARP_DLSS_PRESET"]=="M"
-            &&plan081.Environment["LARP_ASYNC_COMPUTE"]=="0"&&plan081.Environment["LARP_NO_TEARING"]=="1"
-            &&!plan081.Environment.Keys.Any(x=>x.StartsWith("LARP_MFG")),"0.8.1 launch options");
+        Assert(plan090.Environment["LARP_SUBRENDER_WORKERS"]=="8"&&plan090.Environment["LARP_DLSS_PRESET"]=="M"
+            &&plan090.Environment["LARP_ASYNC_COMPUTE"]=="0"&&plan090.Environment["LARP_NO_TEARING"]=="1"
+            &&!plan090.Environment.Keys.Any(x=>x.StartsWith("LARP_MFG")),"0.9.0 launch options");
         var shared=Path.Combine(firstRun,"My VODKA cache");
         Directory.CreateDirectory(shared);
         var sentinel=Path.Combine(shared,"keep.txt");
@@ -288,6 +306,8 @@ internal sealed partial class Launcher {
         File.WriteAllLines(draws,Enumerable.Repeat(new string('f',32),256));
         Assert(!PipelineStartup.HasHistory(shared),"menu or duplicate keys");
         File.WriteAllLines(draws,Enumerable.Range(1,256).Select(n=>n.ToString("x32")));
+        File.WriteAllLines(draws,Enumerable.Range(1,PipelineStartup.MinDraws).Select(n=>n.ToString("x32")),new System.Text.UTF8Encoding(true));
+        Assert(PipelineStartup.HasHistory(shared),"UTF-8 BOM at history threshold");
         var hot=existing.Command(false);
         Assert(PipelineStartup.Describe(hot.Environment)=="history"&&hot.Environment["LARP_LAZY_PIPELINES"]=="1"
             &&hot.Environment["LARP_CUT_PSO_PRELOAD"]=="1"&&hot.Environment["LARP_WARM_SIBLINGS"]=="1","adaptive replay");

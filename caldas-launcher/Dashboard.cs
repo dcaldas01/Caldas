@@ -9,7 +9,7 @@ using IOPath=System.IO.Path;
 
 namespace Caldas;
 internal sealed partial class Launcher {
-    const string Resolutions="default|1280x720|1280x800|1664x936|1680x1050|1920x1080|1920x1200|2560x1440|2560x1600|3440x1440|3840x2160|3840x2400";
+    const string Resolutions="default|1280x720|1280x800|1280x960|1440x900|1440x1080|1600x900|1600x1200|1664x936|1680x1050|1920x1080|1920x1200|2160x1440|2560x1080|2560x1440|2560x1600|2880x1800|2880x1920|3440x1440|3840x1080|3840x1600|3840x2160|3840x2400|5120x1440|5120x2160";
     const string Scales="native|ultra quality|quality|balanced|performance|ultra performance";
     const string Caps="20|30|40|60|120";
     const string Upscalers="dlss|fsr|xess|off";

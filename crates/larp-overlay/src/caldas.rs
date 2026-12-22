@@ -2,7 +2,7 @@
 use crate::{Canvas, Rect, Rgb, Theme};
 use std::sync::OnceLock;
 
-pub const VERSION: &str = "0.9.0";
+pub const VERSION: &str = "0.9.4";
 pub fn pt() -> bool {
     static PT: OnceLock<bool> = OnceLock::new();
     *PT.get_or_init(|| std::env::var("CALDAS_LANGUAGE").as_deref() == Ok("pt"))

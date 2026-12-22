@@ -255,6 +255,11 @@ internal sealed partial class Launcher:Window {
         "performance"=>T("Performance","Desempenho"),"balanced"=>T("Balanced","Equilibrado"),
         "ultra performance"=>T("Ultra performance","Ultra desempenho"),
         "fast"=>T("Fast","Rápido"),"full"=>T("Full","Completo"),"1 level down"=>T("One level down","Menos um nível"),"2 levels down"=>T("Two levels down","Menos dois níveis"),
+        "natural"=>"Natural","standard"=>T("Standard","Normal"),"cinematic"=>T("Cinematic","Cinematográfico"),
+        "sharp"=>T("Sharp","Nítido"),"soft"=>T("Soft","Suave"),"a"=>"A","b"=>"B","1x"=>"1×",
+        "insert"=>"Insert","home"=>"Home","end"=>"End","pageup"=>"Page Up","pagedown"=>"Page Down",
+        "pause"=>"Pause","scrolllock"=>"Scroll Lock","printscreen"=>"Print Screen",
+        _ when key.Length>1 && key[0]=='f' && char.IsDigit(key[1])=>key.ToUpperInvariant(),
         "2x"=>"2×","3x"=>"3×","4x"=>"4×",_=>key.Replace("x"," × ")};
     StackPanel Group(StackPanel body,string title) {
         var heading=Text(title.ToUpperInvariant(),12,Pink,true);heading.Margin=new Thickness(1,6,0,9);body.Children.Add(heading);
@@ -307,6 +312,8 @@ internal sealed partial class Launcher:Window {
         Select(display,T("Resolution","Resolução"),"resolution",Resolutions);
         Select(display,T("Window mode","Modo de janela"),"display_mode","borderless|windowed",true);
         Select(display,T("Frame rate limit","Limite de FPS"),"frame_rate",Caps,true,T("Rendered frames before frame generation.","Fotogramas renderizados antes da geração adicional."));
+        Select(display,T("Smooth frame pacing","Ritmo de fotogramas uniforme"),"frame_pacing","off|on",true,
+            T("On by default. You can also change this in F10 while playing.","Ativo por predefinição. Também podes alterar esta opção no F10 durante o jogo."));
         Switch(display,T("Vertical sync","Sincronização vertical"),"vsync");
         Switch(display,T("Allow tearing","Permitir tearing"),"allowTearing");
         Switch(display,T("Ultrawide","Ecrã ultralargo"),"ultrawide");
@@ -329,8 +336,29 @@ internal sealed partial class Launcher:Window {
         Select(scale,T("Frame Warp reach (°)","Alcance do Frame Warp (°)"),"frame_warp_reach","1.0|1.5|1.9|2.5|3.0|4.0",true,
             T("Above 1.9°, edges may blur.","Acima de 1,9°, as margens podem ficar desfocadas."));
         Select(scale,T("Sharpening","Nitidez"),"upscaler_sharpening","off|0.1|0.2|0.3|0.4|0.5|0.6|0.7|0.8|0.9|1",true);
+        var nr=Group(body,T("DLSS 5 · Neural rendering","DLSS 5 · Renderização neural"));
+        Select(nr,T("Neural rendering","Renderização neural"),"neural_rendering","off|on",true,
+            T("Optional. Requires an RTX card, an upscaler and the separate Neural Rendering library. Off by default.",
+              "Opcional. Requer uma RTX, ampliação e a biblioteca de renderização neural em separado. Desligada por predefinição."));
+        Select(nr,T("Model resolution","Resolução do modelo"),"neural_rendering_scale","100%|75%|50%|25%",true);
+        Select(nr,T("Passes","Passagens"),"neural_rendering_passes","1x|2x|3x",true,
+            T("The engine limits 8 GB cards to one pass.","O motor limita as placas de 8 GB a uma passagem."));
+        Select(nr,T("Style","Estilo"),"neural_rendering_style","natural|standard|cinematic",true);
+        Select(nr,T("Strength","Intensidade"),"neural_rendering_strength","100%|80%|60%|40%|20%",true);
+        const string steps="0%|25%|50%|75%|100%";
+        Select(nr,T("Surface detail","Detalhe das superfícies"),"neural_rendering_detail","100%|75%|50%|25%|0%",true);
+        Select(nr,T("Local contrast","Contraste local"),"neural_rendering_local_tone",steps,true);
+        Select(nr,T("Skin detail","Detalhe da pele"),"neural_rendering_skin_detail","auto|"+steps,true);
+        Select(nr,T("Automatic mask","Máscara automática"),"neural_rendering_auto_mask","off|on",true);
+        Select(nr,T("Model preset","Modelo"),"neural_rendering_preset","auto|a|b",true);
         var world=Group(body,T("World and effects","Mundo e efeitos"));
         Select(world,T("Texture detail","Detalhe das texturas"),"texture_detail","full|1 level down|2 levels down",true);
+        Select(world,T("Texture sharpness","Nitidez das texturas"),"texture_sharpness","sharp|soft|off",true);
+        Select(world,T("16× anisotropic filtering","Filtragem anisotrópica 16×"),"anisotropic_filtering","off|on",true,
+            T("Changing this setting rebuilds some pipelines.","Alterar esta opção recompila algumas pipelines."));
+        Select(world,T("Full-detail reflections","Reflexos com detalhe máximo"),"full_reflections","off|on",true,
+            T("Increases GPU load.","Aumenta o trabalho da placa gráfica."));
+        Select(world,T("Colour filter","Filtro de cor"),"color_filter",steps,true);
         Select(world,T("Draw distance","Distância de detalhe"),"draw_scale","20%|30%|40%|50%|60%|70%|80%|90%|100%|125%|150%",true);
         const string density="0%|10%|25%|40%|50%|65%|75%|85%|100%|125%|150%";
         Select(world,T("Pedestrian density","Densidade de peões"),"crowd_density",density,true);
@@ -415,7 +443,7 @@ internal sealed partial class Launcher:Window {
     }
     void SettingsPage(StackPanel body) {
         var group=Group(body,T("Launcher","Lançador"));
-        Select(group,T("Language","Idioma"),"lang","en|pt",false,T("Launcher, F9 labels and shader progress.","Lançador, etiquetas do F9 e progresso dos shaders."));
+        Select(group,T("Language","Idioma"),"lang","en|pt",false,T("Launcher, HUD labels and shader progress.","Lançador, etiquetas da HUD e progresso dos shaders."));
         Row(group,T("Device and libraries","Dispositivo e bibliotecas"),
             ActionBtn(T("Setup","Configurar"),"\uE713",()=>Go(SetupPage)),DeviceName);
         UpdateRows(group);
@@ -424,9 +452,10 @@ internal sealed partial class Launcher:Window {
         Switch(group,T("Minimize while playing","Minimizar durante o jogo"),"autoMinimize");
         Switch(group,T("Skip intro videos","Saltar vídeos de introdução"),"skipIntro");
         var hud=Group(body,T("In-game display","Painéis no jogo"));
-        Select(hud,T("F9 at launch","F9 ao iniciar"),"hudMode","off|mini|full",false,
-            T("Press F9 to cycle through compact, full and off.","Usa F9 para alternar entre compacto, completo e desligado."));
-        Select(hud,T("F9 size","Tamanho do F9"),"hudScale","default|75%|100%|125%|150%|175%|200%");
+        Select(hud,T("HUD at launch","HUD ao iniciar"),"hudMode","off|mini|full",false,
+            T("The default shortcut is F9.","O atalho predefinido é F9."));
+        Select(hud,T("HUD shortcut","Atalho da HUD"),"panel_key","f1|f2|f3|f4|f5|f6|f7|f8|f9|f11|f12|insert|home|end|pageup|pagedown|pause|scrolllock|printscreen|off",true);
+        Select(hud,T("HUD size","Tamanho da HUD"),"hudScale","default|75%|100%|125%|150%|175%|200%");
         Switch(hud,T("Pipeline progress","Progresso dos pipelines"),"showPipelines",
             T("Show the current batch and how many are left.","Mostra o lote atual e quantos faltam compilar."));
         var shaders=Group(body,T("Shader preparation","Preparação de shaders"));

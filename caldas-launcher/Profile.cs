@@ -268,17 +268,55 @@ internal sealed class Profile {
         if(!Hash(from).SequenceEqual(Hash(part)))throw new IOException(Path.GetFileName(from));
         File.Move(part,to,true);
     }
+    // Match the exact Windows release set, including the NVIDIA fallback.
+    internal static bool CompatibleShaders(string root) {
+        const string expected="03e8773e743584e3a0e762ad6f9ba4a841188eb80fc4dfc84c0a62004b7a8744";
+        Plain(root);
+        var names=new List<string>();
+        foreach(var folder in new[]{root,Path.Combine(root,"nvidia-od")}) {
+            if(!Directory.Exists(folder))return false;
+            Plain(folder);
+            foreach(var path in Directory.EnumerateFiles(folder)) {
+                if(names.Count>=183)return false;
+                names.Add(Path.GetRelativePath(root,path).Replace('\\','/'));
+            }
+        }
+        if(names.Count!=183)return false;
+        names.Sort(StringComparer.Ordinal);
+        using var pack=IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        foreach(var name in names) {
+            var path=Path.Combine(root,name);
+            Plain(path);
+            if(new FileInfo(path).Length is <1 or >16*1024*1024)return false;
+            pack.AppendData(Encoding.UTF8.GetBytes(name+"\0"));
+            pack.AppendData(Hash(path));
+        }
+        return Convert.ToHexString(pack.GetHashAndReset()).Equals(expected,StringComparison.OrdinalIgnoreCase);
+    }
+    bool MatchingEngine() {
+        var id=Encoding.ASCII.GetBytes($"VODKA-BUILD-ID:caldas-{Updates.Current};");
+        using var exe=File.OpenRead(Engine);
+        var bytes=new byte[65536];
+        int keep=0,read;
+        while((read=exe.Read(bytes,keep,bytes.Length-keep))!=0) {
+            var data=bytes.AsSpan(0,keep+read);
+            if(data.IndexOf(id)>=0)return true;
+            keep=Math.Min(id.Length-1,data.Length);
+            data[^keep..].CopyTo(bytes);
+        }
+        return false;
+    }
     public ProcessStartInfo Command(bool verify,bool prepare=false) {
         var missing=Problems();
         if(missing.Length>0)throw new IOException(string.Join("\n",missing));
-        foreach(var ext in new[]{"cbvs","srvs","tsrvs","tuavs"})
-            if(Directory.EnumerateFiles(Shaders,"*."+ext).Count()<4)
-                throw new IOException(T("Incomplete shader package. Extract the entire ZIP.","Shaders incompletos. Extrai o ZIP completo."));
+        if(!CompatibleShaders(Shaders)||!MatchingEngine())
+            throw new IOException(T("The engine and shaders must match this launcher. Extract the full ZIP into a new folder.",
+                "O motor e os shaders têm de corresponder a este launcher. Extrai o ZIP completo para uma pasta nova."));
         Directory.CreateDirectory(Cache);
         if(!SharedCache)Plain(Cache);
         var bins=Path.Combine(Root,"bin");
         Directory.CreateDirectory(bins);Plain(bins);
-        var bin=Path.Combine(bins,"0.9.0");
+        var bin=Path.Combine(bins,Updates.Current.ToString());
         Directory.CreateDirectory(Path.Combine(bin,"D3D12"));Plain(bin);Plain(Path.Combine(bin,"D3D12"));
         var exe=Path.Combine(bin,"vodka.exe");
         Stage(Engine,exe);
@@ -337,7 +375,7 @@ internal sealed class Profile {
         if(!verify && !prepare && On("autoBackup"))Backup("auto");
         var log=Path.Combine(Logs,DateTime.Now.ToString("yyyyMMdd-HHmmssfff")+(prepare?"-shaders":verify?"-check":"-play")+".log");
         using var output=new StreamWriter(log,false,Encoding.UTF8,16384);
-        output.WriteLine($"Caldas {Updates.Current} / Runtime 0.9.0 / VODKA 0.8.1");
+        output.WriteLine($"Caldas {Updates.Current} / Runtime {Updates.Current} / VODKA 0.9.0");
         output.WriteLine(SharedCache?"Cache shared with VODKA":"Local Caldas cache");
         if(!verify&&!prepare)output.WriteLine("Caldas pipeline_startup="+PipelineStartup.Describe(info.Environment));
         long? startupMs=null;
