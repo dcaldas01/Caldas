@@ -1,0 +1,13 @@
+/build/
+/target/
+/dist/
+/engine/target/
+/launcher/src-tauri/target/
+/launcher/src-tauri/gen/
+/launcher/ui-preview/options.json
+/CaldasData/
+*.log
+*.pdb
+*.dpapi
+*.dmp
+*.key

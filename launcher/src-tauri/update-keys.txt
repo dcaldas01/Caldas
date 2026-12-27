@@ -1,0 +1,2 @@
+# Caldas release verification key
+2550ca58937d16170e59d57d2f516e81d91db60b96a768379f704637b345f172

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 61 44" role="img">
+<title>Caldas</title>
+<defs><linearGradient id="t" x1="30%" y1="0%" x2="65%" y2="100%"><stop stop-color="#ff93d4"/><stop offset=".22" stop-color="#ff54af"/><stop offset=".58" stop-color="#a77bff"/><stop offset="1" stop-color="#50eee6"/></linearGradient></defs>
+<path fill="url(#t)" d="M0 27L24 0H61L51 11H29L14 27L17 33H49L39 44H9Z"/>
+<path fill="#bd90ff" d="M29 17H49L40 27H20Z"/></svg>

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 517 108">
+<title>CALDAS</title>
+<defs>
+<linearGradient id="ice" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#fff"/><stop offset=".66" stop-color="#fff9ff"/><stop offset="1" stop-color="#dfd4ff"/></linearGradient>
+<linearGradient id="neon"><stop stop-color="#ff59ad"/><stop offset=".55" stop-color="#b077ff"/><stop offset="1" stop-color="#57f8ea"/></linearGradient>
+<path id="a" fill-rule="evenodd" d="M0 88 25 0H65L81 88H55L53 72H31L27 88ZM35 53H51L46 20H44Z"/>
+</defs>
+<g transform="translate(22 3) skewX(-13)" fill="url(#ice)">
+<path d="M0 20 19 0H79L72 22H30L26 27V61L30 66H72L67 88H16L0 71Z"/>
+<use href="#a" x="71"/>
+<path d="M158 0H184V66H225L219 88H158Z"/>
+<path fill-rule="evenodd" d="M231 0H291L309 17V69L291 88H231ZM257 22V66H278L283 61V27L278 22Z"/>
+<use href="#a" x="313"/>
+<path d="M402 17 419 0H490L483 21H430L427 24V31L431 34H471L485 48V71L468 88H397L403 67H456L460 63V56L456 54H416L402 40Z"/>
+<path fill="url(#neon)" d="M0 96H484L478 102H0Z"/>
+</g></svg>
