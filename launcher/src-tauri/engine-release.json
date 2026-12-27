@@ -1,0 +1,11 @@
+{
+  "tag": "v1.0.0",
+  "version": "1.0.0",
+  "engine_api": "2.4.0",
+  "url": "https://github.com/dcaldas01/Caldas/releases/download/v1.0.0/Caldas-Engine-1.0.0.zip",
+  "size": 389766323,
+  "sha256": "1811ab77e6efc47ce4f6c0d969d1f3a26b3699b655809ef1f07d583adb6c07de",
+  "exe_sha256": "d046a3b4d77609bfcac5577b9535cb80fbbbf618993b6589e4275fbb685b1636",
+  "shaders": "18e94879796fd00da8eff2ca2e918a39f0bda15a5ea56b17571066f66ab2ca8a",
+  "min_launcher": "1.0.0"
+}

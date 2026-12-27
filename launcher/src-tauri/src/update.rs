@@ -770,7 +770,7 @@ mod tests {
         let mut r = release("v1.2.0");
         assert!(release_address(&r, RELEASES, true));
         assert!(!release_address(&r, RELEASES, false));
-        for other in ["Caldas-v1.2.0.zip", "Source.zip", "nested/x.zip", "../other.zip",
+        for other in ["Caldas-v1.2.0.zip", "Caldas-Source-1.2.0.zip", "Source.zip", "nested/x.zip", "../other.zip",
                       "Caldas-Engine-1.2.1.zip", "Caldas-Engine-1.2.0.zip?token=other"] {
             r.url = format!("{RELEASES}v1.2.0/{other}");
             assert!(!release_address(&r, RELEASES, true));
@@ -787,7 +787,7 @@ mod tests {
     fn the_release_scripts_name_the_engine_as_it_is_downloaded() {
         let named = |file: &str, version: &str| {
             let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").join(file)).unwrap_or_else(|e| panic!("{file}: {e}"));
-            let names: Vec<String> = text.split("Caldas-").skip(1).filter_map(|rest| Some(format!("Caldas-{}.zip", rest.split_once(".zip")?.0))).filter(|n| n.contains(version)).collect();
+            let names: Vec<String> = text.split("Caldas-Engine-").skip(1).filter_map(|rest| Some(format!("Caldas-Engine-{}.zip", rest.split_once(".zip")?.0))).filter(|n| n.contains(version)).collect();
             assert!(!names.is_empty(), "{file} names no package");
             for name in names {
                 let mut r = release("v2.0.0");
